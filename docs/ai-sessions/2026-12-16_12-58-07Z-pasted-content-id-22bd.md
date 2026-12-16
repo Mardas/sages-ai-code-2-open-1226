@@ -658,3 +658,51 @@ docs/ai-sessions/2026-12-16_10-41-41Z-nie-uzywaj-zadnych-narzedzi.md:title=Belar
 docs/ai-sessions/2026-12-16_10-41-41Z-nie-uzywaj-zadnych-narzedzi.md:Belarus: Mass protests after Lukashenko secretly sworn in |work=BBC News |date=23 Sept
 ```
 </details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 13:06:47Z)**_
+
+Sprawdziłem zmiany: w `.mcp.json` jest tylko dodanie `-y`, a w logach sesji występuje wyłącznie placeholder `YOUR_API_KEY`, bez prawdziwych sekretów. Robię dwa commity: najpierw wcześniejsze zmiany (MCP i logi sesji), potem `docs/examples`.
+
+_**Agent (claude-haiku-5-5 2026-12-16 13:06:49Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Create two separate commits and show resulting log and status
+
+```bash
+git add .mcp.json docs/ai-sessions/ && git commit -q -m "Konfiguracja MCP i logi sesji AI
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>" && git add docs/examples/ && git commit -q -m "Prompt vs Context engineering
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>" && git log --oneline -3 && git status --short
+```
+
+```text
+warning: in the working copy of '.mcp.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_10-09-49Z-at-mcp-json-add.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_10-23-34Z-at-browser-new-tab.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_10-41-41Z-nie-uzywaj-zadnych-narzedzi.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_11-30-40Z-jaki-jest-najlepszy-jezyk.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_11-32-54Z-jaki-jest-najlepszy-jezyk.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_12-50-43Z-twoja-rola-doswiadczony-rolnik.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_12-51-18Z-pasted-content-id-5ba4.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_12-53-19Z-pasted-content-id-8471.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-16_12-58-07Z-pasted-content-id-22bd.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/examples/checklista-analizy-wymagan.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/examples/szablon-analizy-wymagan.md', LF will be replaced by CRLF the next time Git touches it
+c0e3c1a Prompt vs Context engineering
+bb87dd8 Konfiguracja MCP i logi sesji AI
+51c9703 MCP.json - Context7 + Playwright
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 13:06:52Z)**_
+
+Zrobiłem dwa osobne commity na `main`. Working tree jest czysty.
+
+- `bb87dd8` **Konfiguracja MCP i logi sesji AI**: zmiana w `.mcp.json` (`-y` przy `@playwright/mcp`) oraz 9 plików w `docs/ai-sessions/`, które wcześniej były niezacommitowane.
+- `c0e3c1a` **Prompt vs Context engineering**: `docs/examples/checklista-analizy-wymagan.md` i `docs/examples/szablon-analizy-wymagan.md`.
+
+Oba commity mają linię `Co-Authored-By: Claude Haiku 5.5`. Nie wypychałem zmian na zdalne repozytorium.
+
+Git zgłasza ostrzeżenia LF/CRLF. Wynikają z ustawień `autocrlf` na tej maszynie, a commity są poprawne.
