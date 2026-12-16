@@ -1852,3 +1852,1628 @@ W commicie są dwa pliki:
 - `package.json`: usunięte skrypty, które nie działały, bo brakowało `scripts/`, `tests/` i konfiguracji Playwright. `package.json` dodałem, bo README opisuje już zestaw skryptów po tej zmianie. Jeśli chcesz, żeby był w osobnym commicie, mogę to zrobić.
 
 Nie dodawałem pliku `docs/ai-sessions/2026-12-16_13-26-34Z-pokaz-krok-po-kroku.md`. Jest nieśledzony i nie jest częścią tej zmiany. Nie wypychałem commita na zdalne repozytorium.
+
+---
+
+_**User (2026-12-16 13:56:54Z)**_
+
+czy mozemy zautomatyzować ten setup jako idempotentny skrypt tak abym mógł wznowić setup bez zaczynania od nowa
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:56:57Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `C:\Users\ev45i\.claude\plans\poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md`
+
+```text
+1	# Plan: uruchomienie projektu ShopEasy (Next.js 16 + Prisma 7 + SQLite)
+2	
+3	## Context
+4	Użytkownik chce instrukcji krok po kroku, jak uruchomić projekt. Eksploracja pokazała:
+5	- Next.js 16.2 / React 19, Prisma 7 z SQLite (`better-sqlite3`), baza `workshop.db`.
+6	- Brak `node_modules`, brak `.env`, brak `prisma/migrations`.
+7	- **Brakuje katalogów `scripts/` i `tests/`**, a `package.json` odwołuje się do `scripts/dev.mjs` i `scripts/workshop.mjs`. Dlatego `npm run dev` i `npm run workshop:setup` nie zadziałają. Trzeba ominąć je ręcznymi krokami.
+8	
+9	## Kroki
+10	1. Sprawdź wersje: `node -v` (24.x), `npm -v`, `git --version`.
+11	2. `npm install` (skrypty z `allowScripts` zbudują better-sqlite3 i Prisma engines).
+12	3. Utwórz `.env`: `Copy-Item .env.example .env`, potem wpisz w `SESSION_SECRET` losowy ciąg co najmniej 32 znaki (`lib/session-token.ts` rzuca błąd przy krótszym). Wygeneruj go: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+13	4. `npx prisma generate`.
+14	5. `npx prisma db push`. Nie ma migracji, więc `db push` tworzy `workshop.db` ze `schema.prisma`.
+15	6. `npm run seed`. Seed działa tylko przy `WORKSHOP_MODE="true"` i `DATABASE_URL="file:./workshop.db"`.
+16	7. `npx next dev` (zamiast `npm run dev`). Otwórz http://localhost:3000.
+17	8. Opcjonalnie: `npm run typecheck`, `npm run lint`. Maile weryfikacyjne i resetu hasła są w `/debug/emails`, gdy `WORKSHOP_MODE=true`.
+18	
+19	## Weryfikacja
+20	Po kroku 7 strona główna się ładuje i widać produkty z seeda. `/account` przekierowuje na `/login`. `npm run test:*` nie zadziała, bo brakuje `tests/` i `scripts/`.
+21
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:56:57Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./prisma/seed.ts`
+
+```text
+1	import 'dotenv/config'
+2	import { PrismaClient } from '@prisma/client'
+3	import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+4	import bcrypt from 'bcryptjs'
+5	import { resolve, dirname } from 'node:path'
+6	import { fileURLToPath } from 'node:url'
+7	
+8	const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+9	const configuredUrl = process.env.DATABASE_URL ?? ''
+10	const targetFile = resolve(configuredUrl.replace(/^file:/, ''))
+11	if (process.env.WORKSHOP_MODE !== 'true' || !configuredUrl.startsWith('file:') || ![resolve(workspaceRoot, 'workshop.db'), resolve(workspaceRoot, '.workshop/integration.db')].includes(targetFile)) {
+12	  throw new Error('Seed obsługuje wyłącznie bazy w tym lokalnym workspace warsztatu.')
+13	}
+14	
+15	const adapter = new PrismaBetterSqlite3({
+16	  url: `file:${targetFile.replaceAll('\\', '/')}`,
+17	})
+18	const db = new PrismaClient({ adapter })
+19	
+20	async function main() {
+21	  console.log('🌱 Seeding database...')
+22	
+23	  // Cleanup (order matters due to FK constraints)
+24	  await db.orderStatusHistory.deleteMany()
+25	  await db.orderItem.deleteMany()
+26	  await db.order.deleteMany()
+27	  await db.cartItem.deleteMany()
+28	  await db.address.deleteMany()
+29	  await db.loyaltyAccount.deleteMany()
+30	  await db.passwordResetToken.deleteMany()
+31	  await db.productVariant.deleteMany()
+32	  await db.product.deleteMany()
+33	  await db.category.deleteMany()
+34	  await db.user.deleteMany()
+35	
+36	  // ─── Kategorie ─────────────────────────────────────
+37	  const electronics = await db.category.create({
+38	    data: { id: 'category-electronics', name: 'Elektronika', slug: 'elektronika' },
+39	  })
+40	  const clothing = await db.category.create({
+41	    data: { id: 'category-clothing', name: 'Odzież', slug: 'odziez' },
+42	  })
+43	  const home = await db.category.create({
+44	    data: { id: 'category-home', name: 'Dom i ogród', slug: 'dom-i-ogrod' },
+45	  })
+46	
+47	  // ─── Produkty ──────────────────────────────────────
+48	  const products = [
+49	    // Elektronika
+50	    {
+51	      name: 'Słuchawki bezprzewodowe SoundMax X3',
+52	      slug: 'sluchawki-soundmax-x3',
+53	      description:
+54	        'Słuchawki z aktywną redukcją szumów (ANC), 30h baterii, szybkie ładowanie USB-C. Waga 250g.',
+55	      price: 29999,
+56	      stock: 15,
+57	      categoryId: electronics.id,
+58	      imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80',
+59	    },
+60	    {
+61	      name: 'Powerbank UltraCharge 20000',
+62	      slug: 'powerbank-ultracharge-20000',
+63	      description:
+64	        'Powerbank 20 000 mAh z ładowaniem PD 45W. Ładuje laptopa, tablet i telefon jednocześnie.',
+65	      price: 14999,
+66	      stock: 30,
+67	      categoryId: electronics.id,
+68	      imageUrl: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=600&q=80',
+69	    },
+70	    {
+71	      name: 'Klawiatura mechaniczna TypePro RGB',
+72	      slug: 'klawiatura-typepro-rgb',
+73	      description:
+74	        'Klawiatura mechaniczna TKL z podświetleniem RGB per-key, przełączniki Cherry MX Red.',
+75	      price: 34999,
+76	      stock: 8,
+77	      categoryId: electronics.id,
+78	      imageUrl: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&q=80',
+79	    },
+80	    {
+81	      name: 'Mysz gamingowa SwiftClick 8K',
+82	      slug: 'mysz-swiftclick-8k',
+83	      description:
+84	        'Mysz optyczna 8000 DPI, 6 programowalnych przycisków, RGB, przewód w oplocie.',
+85	      price: 19999,
+86	      stock: 20,
+87	      categoryId: electronics.id,
+88	      imageUrl: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=600&q=80',
+89	    },
+90	    // Odzież
+91	    {
+92	      name: 'Kurtka softshell TrailMaster Pro',
+93	      slug: 'kurtka-trailmaster-pro',
+94	      description:
+95	        'Lekka kurtka softshell 3L odporna na wiatr i lekki deszcz. Oddychająca, idealna na trekking.',
+96	      price: 24999,
+97	      stock: 12,
+98	      categoryId: clothing.id,
+99	      imageUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80',
+100	    },
+101	    {
+102	      name: 'T-shirt bawełniany BasicTee',
+103	      slug: 'tshirt-basictee',
+104	      description:
+105	        '100% bawełna organiczna GOTS. Klasyczny okrągły kołnierz, dostępny w 5 kolorach.',
+106	      price: 4999,
+107	      stock: 50,
+108	      categoryId: clothing.id,
+109	      imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80',
+110	    },
+111	    {
+112	      name: 'Spodnie dresowe ComfortFit',
+113	      slug: 'spodnie-comfortfit',
+114	      description:
+115	        'Spodnie z mieszanki bawełny i elastanu (95/5). Kieszenie z zamkiem, ściągacz w pasie.',
+116	      price: 8999,
+117	      stock: 25,
+118	      categoryId: clothing.id,
+119	      imageUrl: 'https://images.unsplash.com/photo-1552902865-b72c031ac5ea?w=600&q=80',
+120	    },
+121	    {
+122	      name: 'Sneakersy UrbanRun Pro',
+123	      slug: 'sneakersy-urbanrun-pro',
+124	      description:
+125	        'Lekkie sneakersy do codziennego noszenia i lekkiego biegania. Podeszwa EVA, cholewka mesh.',
+126	      price: 27999,
+127	      stock: 0, // celowo niedostępny – testowanie KAT-05
+128	      categoryId: clothing.id,
+129	      imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80',
+130	    },
+131	    // Dom i ogród
+132	    {
+133	      name: 'Świeca sojowa ZenLight Lawendowa',
+134	      slug: 'swieca-zenlight-lawendowa',
+135	      description:
+136	        'Ręcznie robiona świeca z wosku sojowego. Czas palenia ok. 45h. Zapach lawendy prowansalskiej.',
+137	      price: 3999,
+138	      stock: 40,
+139	      categoryId: home.id,
+140	      imageUrl: 'https://images.unsplash.com/photo-1588683158398-1a57a440db1d?w=600&q=80',
+141	    },
+142	    {
+143	      name: 'Ekspres do kawy BrewMaster 500',
+144	      slug: 'ekspres-brewmaster-500',
+145	      description:
+146	        'Ekspres przelewowy z funkcją keep-warm 40 min, programator 24h, pojemność 1,5L, 900W.',
+147	      price: 18999,
+148	      stock: 7,
+149	      categoryId: home.id,
+150	      imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=80',
+151	    },
+152	    {
+153	      name: 'Zestaw noży kuchennych ChefSet 5',
+154	      slug: 'noze-chefset-5',
+155	      description:
+156	        'Zestaw 5 noży ze stali nierdzewnej 420J2 z drewnianym blokiem akacjowym. Ostrzone ręcznie.',
+157	      price: 22999,
+158	      stock: 18,
+159	      categoryId: home.id,
+160	      imageUrl: 'https://images.unsplash.com/photo-1593618998160-e34014e67546?w=600&q=80',
+161	    },
+162	    {
+163	      name: 'Donica ceramiczna TerraForm L',
+164	      slug: 'donica-terraform-l',
+165	      description:
+166	        'Donica ceramiczna ⌀30cm z podstawką i otworem drenażowym. Mrozoodporna, kolor terakota.',
+167	      price: 5999,
+168	      stock: 35,
+169	      categoryId: home.id,
+170	      imageUrl: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=600&q=80',
+171	    },
+172	  ]
+173	
+174	  for (const product of products) {
+175	    await db.product.create({ data: { ...product, id: `product-${product.slug}`, imageUrl: '/images/product.svg' } })
+176	  }
+177	
+178	  // Warianty rozmiaru dla t-shirta
+179	  const tshirt = await db.product.findUniqueOrThrow({ where: { slug: 'tshirt-basictee' } })
+180	  for (const size of ['XS', 'S', 'M', 'L', 'XL']) {
+181	    await db.productVariant.create({
+182	      data: { id: `variant-tshirt-${size}`, productId: tshirt.id, label: 'Rozmiar', value: size, stock: 10 },
+183	    })
+184	  }
+185	
+186	  // Warianty rozmiarów butów (niedostępnych)
+187	  const sneakers = await db.product.findUniqueOrThrow({ where: { slug: 'sneakersy-urbanrun-pro' } })
+188	  for (const size of ['38', '39', '40', '41', '42', '43', '44']) {
+189	    await db.productVariant.create({
+190	      data: { id: `variant-sneakers-${size}`, productId: sneakers.id, label: 'Rozmiar EU', value: size, stock: 0 },
+191	    })
+192	  }
+193	
+194	  // ─── Testowy użytkownik ────────────────────────────
+195	  const passwordHash = await bcrypt.hash('Test1234!', 12)
+196	  await db.user.create({
+197	    data: {
+198	      id: 'user-workshop',
+199	      email: 'test@shopeasy.pl',
+200	      name: 'Jan Testowy',
+201	      passwordHash,
+202	      emailVerified: true, // od razu aktywne — do testów
+203	      createdAt: new Date('2026-01-01T09:00:00Z'),
+204	    },
+205	  })
+206	
+207	  console.log('✅ Seed zakończony:')
+208	  console.log('   • 3 kategorie')
+209	  console.log('   • 12 produktów (1 niedostępny: sneakers)')
+210	  console.log('   • 1 użytkownik testowy: test@shopeasy.pl / Test1234!')
+211	}
+212	
+213	main()
+214	  .catch((e) => {
+215	    console.error('❌ Seed failed:', e)
+216	    process.exit(1)
+217	  })
+218	  .finally(() => db.$disconnect())
+219
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:56:58Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/session-token.ts`
+
+```text
+1	import { createHmac, timingSafeEqual } from 'node:crypto'
+2	import type { SessionCookie } from '@/types'
+3	
+4	export const SESSION_COOKIE = 'shopeasy_session'
+5	export const SESSION_TTL_MS = 30 * 60 * 1000
+6	
+7	function secret() {
+8	  const value = process.env.SESSION_SECRET
+9	  if (!value || value.length < 32) throw new Error('SESSION_SECRET wymaga co najmniej 32 znaków.')
+10	  return value
+11	}
+12	
+13	export function encodeSession(session: SessionCookie): string {
+14	  const payload = Buffer.from(JSON.stringify(session)).toString('base64url')
+15	  const signature = createHmac('sha256', secret()).update(payload).digest('base64url')
+16	  return `${payload}.${signature}`
+17	}
+18	
+19	export function decodeSession(raw: string | undefined, now = Date.now()): SessionCookie | null {
+20	  if (!raw || raw.length > 4096) return null
+21	  try {
+22	    const parts = raw.split('.')
+23	    if (parts.length !== 2) return null
+24	    const [payload, signature] = parts
+25	    const expected = createHmac('sha256', secret()).update(payload).digest()
+26	    const supplied = Buffer.from(signature, 'base64url')
+27	    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null
+28	    const session = JSON.parse(Buffer.from(payload, 'base64url').toString())
+29	    if (!Number.isFinite(session.expiresAt) || session.expiresAt <= now) return null
+30	    if (!session.user || ['id', 'email', 'name'].some((key) => typeof session.user[key] !== 'string' || !session.user[key])) return null
+31	    return session as SessionCookie
+32	  } catch {
+33	    return null
+34	  }
+35	}
+36
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:57:08Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./prisma/schema.prisma` pattern `^model |@@map`
+
+```text
+33:model User {
+52:model PasswordResetToken {
+61:model Category {
+68:model Product {
+83:model ProductVariant {
+92:model CartItem {
+104:model Address {
+119:model Order {
+140:model OrderItem {
+151:model OrderStatusHistory {
+160:model LoyaltyAccount {
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:57:08Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/db.ts`
+
+```text
+1	import { PrismaClient } from '@prisma/client'
+2	import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+3	import { resolve } from 'node:path'
+4	
+5	const globalForPrisma = global as typeof globalThis & { prisma?: PrismaClient }
+6	
+7	function createClient() {
+8	  const configured = process.env.DATABASE_URL ?? 'file:./workshop.db'
+9	  const url = configured.startsWith('file:./') ? `file:${resolve(configured.slice(5)).replaceAll('\\', '/')}` : configured
+10	  const adapter = new PrismaBetterSqlite3({ url })
+11	  return new PrismaClient({ adapter })
+12	}
+13	
+14	export const db = globalForPrisma.prisma ?? createClient()
+15	
+16	if (process.env.NODE_ENV !== 'production') {
+17	  globalForPrisma.prisma = db
+18	}
+19
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:57:26Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Plan: idempotentny skrypt setup (`npm run setup`)
+
+## Context
+Setup projektu to 6 ręcznych kroków opisanych w `README.md`. Użytkownik chce jeden skrypt, który można uruchomić wielokrotnie i który wznowi pracę po przerwaniu, bez zaczynania od nowa.
+
+Ustalenia z eksploracji:
+- **`prisma/seed.ts` jest destrukcyjny.** Na początku robi `deleteMany()` na wszystkich tabelach (użytkownicy, zamówienia, koszyki). Ślepe ponowne uruchomienie seeda skasowałoby dane. Skrypt musi seedować tylko pustą bazę.
+- `prisma generate` i `prisma db push` są idempotentne (każde ~0,2 s), więc można je uruchamiać zawsze.
+- `lib/session-token.ts` wymaga `SESSION_SECRET` ≥ 32 znaki. Placeholder z `.env.example` jest za krótki.
+- Tabele SQLite mają nazwy modeli (`User`, `Product`; brak `@@map`).
+- `scripts/` nie istnieje, więc tworzymy go od zera. `better-sqlite3` jest zależnością, więc po `npm install` skrypt może sprawdzić stan bazy.
+
+## Podejście
+Jeden plik **`scripts/setup.mjs`**: Node ESM, bez zależności zewnętrznych w momencie startu (musi działać przed `npm install`), działa tak samo na Windows i macOS/Linux. Nie ma pliku stanu. Każdy krok sprawdza rzeczywisty stan i się pomija, jeśli jest już zrobiony. Dzięki temu wznowienie działa niezależnie od tego, gdzie setup przerwano.
+
+Kroki (każdy loguje `✔ pominięto` albo `▶ wykonano`):
+1. **Node**: ostrzeżenie, jeśli wersja główna < 20 (Next 16 wymaga ≥ 20.9). Niżej niż 20 kończy się błędem.
+2. **Zależności**: pomiń, jeśli istnieje `node_modules/.package-lock.json` z mtime ≥ `package-lock.json`. W przeciwnym razie `npm install`.
+3. **`.env`**: jeśli brak, skopiuj z `.env.example`. Jeśli `SESSION_SECRET` jest pusty, krótszy niż 32 znaki albo równy placeholderowi, wygeneruj `crypto.randomBytes(32).toString('hex')` i podmień tylko tę linię. Pozostałe wartości zostają. Ważny, istniejący sekret nigdy nie jest nadpisywany.
+4. **`npx prisma generate`**: zawsze (idempotentne).
+5. **`npx prisma db push`**: zawsze (idempotentne). Bez `--accept-data-loss`, żeby nie kasować danych po cichu.
+6. **Seed**: otwórz bazę przez `better-sqlite3` (ścieżka z `DATABASE_URL`, względem katalogu głównego, jak w `lib/db.ts`). Jeśli `SELECT count(*) FROM Product` > 0, pomiń. W przeciwnym razie `npm run seed`. Flaga `--reseed` wymusza seed i wypisuje ostrzeżenie, że kasuje dane.
+7. **Podsumowanie**: adres aplikacji, dane testowe, polecenie `npm run dev`.
+
+Szczegóły wykonania:
+- Uruchamianie `npm`/`npx` przez `spawnSync` z `shell: true` i `stdio: 'inherit'` (na Windows `.cmd` bez shella kończy się błędem EINVAL). Skrypt zawsze uruchamiany z katalogu głównego projektu (`cwd` z `import.meta.url`).
+- Błąd kroku: czytelny komunikat, kod wyjścia ≠ 0 i podpowiedź „popraw przyczynę i uruchom `npm run setup` ponownie”.
+- Opcje: `--reseed`, `--help`.
+
+## Pliki do zmiany
+- **Nowy** `scripts/setup.mjs`: skrypt.
+- `package.json`: dodać `"setup": "node scripts/setup.mjs"` i `"dev": "next dev"` (`dev` zastępuje usunięty, nieistniejący skrypt, więc README może wreszcie używać `npm run dev`).
+- `README.md`: na początku „Szybki start” (`npm run setup`, potem `npm run dev`). Sekcja ręczna zostaje jako „Ręczne uruchomienie krok po kroku”. Dopisać wiersze do tabeli skryptów oraz opis wznawiania i `--reseed`.
+
+## Weryfikacja
+1. **Pusty stan**: w kopii roboczej (lub po usunięciu `node_modules`, `.env`, `workshop.db`) `npm run setup` → wszystkie kroki wykonane, kod 0. `npm run dev` pokazuje produkty, logowanie `test@shopeasy.pl` / `Test1234!` działa (Playwright MCP).
+2. **Idempotencja**: drugie `npm run setup` → kroki 2, 3, 6 pominięte, `.env` i sekret bez zmian (porównać hash pliku), dane w bazie nietknięte.
+3. **Wznowienie**: usunąć tylko `workshop.db` → setup odtwarza bazę i seed. Usunąć tylko `.env` → powstaje nowy z poprawnym sekretem. Przerwać (Ctrl+C) w trakcie `npm install` i uruchomić ponownie → dokańcza.
+4. **Ochrona danych**: dodać zamówienie lub użytkownika, uruchomić `npm run setup` → dane zostają. `npm run setup -- --reseed` → dane resetowane, widoczne ostrzeżenie.
+5. **Zbyt krótki sekret**: ustawić `SESSION_SECRET=abc` → setup go podmienia.
+6. `npm run typecheck` i `npm run lint` (nowy plik `.mjs` nie może psuć lintu).
+7. Test na macOS nie jest możliwy z tej maszyny. Skrypt używa tylko API Node niezależnych od systemu, ale warto to zaznaczyć w README i poprosić o potwierdzenie osobę z Mac.
+
+```
+
+```text
+The file C:\Users\ev45i\.claude\plans\poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:59:20Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ExitPlanMode"><details>
+<summary>Tool use: **ExitPlanMode**</summary>
+
+```text
+The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). The user provided the following reason for the rejection:  dodaj w gitignored node_modules plik stanu z hashes dla idempotencji i przeładowania tylko jak zmienił się plik źródła
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 13:59:49Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Plan: idempotentny skrypt setup (`npm run setup`) z plikiem stanu w node_modules
+
+## Context
+Setup projektu to 6 ręcznych kroków z `README.md`. Użytkownik chce jeden skrypt, który można uruchamiać wielokrotnie, wznawiać po przerwaniu i który **powtarza krok tylko wtedy, gdy zmienił się jego plik źródłowy**. Stan ma być zapisany w `node_modules` (jest w `.gitignore`), jako plik z hashami.
+
+Ustalenia z eksploracji:
+- **`prisma/seed.ts` jest destrukcyjny** (`deleteMany()` na wszystkich tabelach). Zmiana hasha seeda nie może sama powodować ponownego seedowania. Seed zależy od stanu bazy, a nie od hasha.
+- `prisma generate` i `prisma db push` są idempotentne i szybkie, więc ich pominięcie to tylko optymalizacja.
+- `lib/session-token.ts` wymaga `SESSION_SECRET` ≥ 32 znaki, a placeholder z `.env.example` jest za krótki.
+- Tabele SQLite mają nazwy modeli (`User`, `Product`; brak `@@map`).
+- `scripts/` nie istnieje. `better-sqlite3` jest zależnością, więc po instalacji skrypt może sprawdzić stan bazy.
+
+## Plik stanu
+`node_modules/.cache/setup-state.json` (katalog `.cache` tworzony przez skrypt):
+
+```json
+{ "version": 1, "steps": { "install": { "hash": "…", "at": "ISO-data" }, "generate": {…}, "push": {…}, "seed": {…} } }
+```
+
+Zasady:
+- Hash to `sha256` z zawartości plików wejściowych kroku (połączone w stałej kolejności). Nieistniejący plik liczy się jako pusty.
+- Krok jest pomijany, gdy zapisany hash = bieżący hash **i** artefakt kroku nadal istnieje (kontrola zdrowego rozsądku, np. plik bazy).
+- Stan zapisuje się **po każdym udanym kroku** (zapis do pliku tymczasowego i `rename`), więc przerwanie w połowie zachowuje postęp. Krok zakończony błędem nie jest zapisywany.
+- Uszkodzony lub brakujący plik stanu = pusty stan. Usunięcie `node_modules` usuwa też stan, co jest zamierzone.
+- Dane są chronione niezależnie od stanu (patrz krok seed), więc utrata pliku stanu nigdy nie kasuje danych.
+
+## Kroki i ich wejścia
+
+| Krok | Plik(i) wejściowe do hasha | Dodatkowy warunek pominięcia | Akcja |
+| --- | --- | --- | --- |
+| Node | — | — | Błąd, jeśli główna wersja < 20 (Next 16 wymaga ≥ 20.9) |
+| `install` | `package.json`, `package-lock.json` | istnieje `node_modules/.package-lock.json` | `npm install` |
+| `.env` | `.env.example` | — | Zawsze tania walidacja (bez hasha): brak pliku → kopia z `.env.example`. `SESSION_SECRET` pusty, < 32 znaki lub placeholder → nowy z `crypto.randomBytes(32).toString('hex')`, podmieniana tylko ta linia. Brakujące klucze z `.env.example` są dopisywane. Istniejące wartości nie są nadpisywane. |
+| `generate` | `prisma/schema.prisma`, `prisma.config.ts`, hash kroku `install` | — | `npx prisma generate` |
+| `push` | `prisma/schema.prisma`, `.env` → `DATABASE_URL` | plik bazy istnieje | `npx prisma db push` (bez `--accept-data-loss`) |
+| `seed` | `prisma/seed.ts` (tylko informacyjnie) | baza niepusta | Jeśli `SELECT count(*) FROM Product` = 0 → `npm run seed`. Jeśli baza niepusta i hash `seed.ts` się zmienił → tylko podpowiedź „użyj `--reseed`”. |
+
+Zmiana wejścia kroku `install` unieważnia `generate` (nowy klient Prisma po aktualizacji pakietów), a zmiana `schema.prisma` unieważnia `generate` i `push`.
+
+Opcje CLI:
+- `--force`: ignoruje hashe i powtarza `install`, `generate`, `push` (seed nadal tylko na pustej bazie).
+- `--reseed`: wymusza seed i wypisuje ostrzeżenie o kasowaniu danych.
+- `--status`: wypisuje, które kroki są aktualne, a które do wykonania, bez zmian w systemie.
+- `--help`.
+
+Każdy krok loguje `✔ aktualny (pominięto)` albo `▶ wykonano` albo `✖ błąd`. Błąd kończy skrypt kodem ≠ 0 z podpowiedzią „popraw przyczynę i uruchom `npm run setup` ponownie”.
+
+## Szczegóły wykonania
+- `scripts/setup.mjs`: Node ESM, na starcie wyłącznie wbudowane moduły (musi działać przed `npm install`). `better-sqlite3` ładowany dynamicznie dopiero w kroku seed.
+- `npm`/`npx` przez `spawnSync` z `shell: true` i `stdio: 'inherit'` (na Windows `.cmd` bez shella daje EINVAL). `cwd` = katalog główny projektu, wyliczony z `import.meta.url`.
+- Ścieżka bazy z `DATABASE_URL` rozwiązywana względem katalogu głównego, tak jak w `lib/db.ts` i `prisma/seed.ts`.
+- Czytelnych logów jest dość, żeby zrozumieć, co się zdarzyło po wznowieniu.
+
+## Pliki do zmiany
+- **Nowy** `scripts/setup.mjs`.
+- `package.json`: dodać `"setup": "node scripts/setup.mjs"` i `"dev": "next dev"` (`dev` zastępuje usunięty, nieistniejący skrypt).
+- `README.md`: „Szybki start” (`npm run setup`, potem `npm run dev`). Sekcja ręczna zostaje jako alternatywa. Opis pliku stanu, `--force`, `--reseed`, `--status` oraz wiersze w tabeli skryptów.
+- `.gitignore`: bez zmian, bo `/node_modules` już jest wykluczone.
+
+## Weryfikacja
+1. **Pusty stan** (bez `node_modules`, `.env`, `workshop.db`): `npm run setup` → wszystkie kroki wykonane, kod 0, powstaje `node_modules/.cache/setup-state.json` z 4 hashami. `npm run dev` + Playwright: produkty widoczne, logowanie `test@shopeasy.pl` / `Test1234!` działa.
+2. **Idempotencja**: drugie `npm run setup` → wszystkie kroki `✔ aktualny`, hash `.env` bez zmian, dane nietknięte, czas ≪ pierwszego uruchomienia.
+3. **Reakcja na zmianę źródła**: dopisać komentarz do `prisma/schema.prisma` → ponownie wykonane tylko `generate` i `push`. Zmiana `package.json` → `install` i `generate`. Zmiana `seed.ts` przy niepustej bazie → tylko podpowiedź, dane zostają.
+4. **Wznowienie**: Ctrl+C w trakcie `npm install` → kolejne uruchomienie dokańcza. Usunąć sam `workshop.db` → odtworzone `push` i `seed`. Usunąć sam `.env` → nowy z poprawnym sekretem. Ustawić `SESSION_SECRET=abc` → podmieniony.
+5. **Uszkodzony stan**: wpisać śmieci do `setup-state.json` → traktowany jako pusty, setup przechodzi, dane (niepusta baza) nietknięte.
+6. **Ochrona danych**: dodać zamówienie, uruchomić `npm run setup` oraz `--force` → dane zostają. `--reseed` → reset z ostrzeżeniem.
+7. `--status` niczego nie modyfikuje (porównać `git status` i mtime plików).
+8. `npm run typecheck` i `npm run lint`.
+9. macOS nie da się sprawdzić z tej maszyny. Skrypt używa wyłącznie API Node niezależnych od systemu, ale w README warto poprosić osobę z Mac o potwierdzenie.
+
+````
+
+```text
+The file C:\Users\ev45i\.claude\plans\poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-16 14:00:25Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ExitPlanMode"><details>
+<summary>Tool use: **ExitPlanMode**</summary>
+
+````text
+User has approved your plan. You can now start coding. Start with updating your todo list if applicable
+
+Your plan has been saved to: C:\Users\ev45i\.claude\plans\poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md
+You can refer back to it if needed during implementation.
+
+## Approved Plan:
+# Plan: idempotentny skrypt setup (`npm run setup`) z plikiem stanu w node_modules
+
+## Context
+Setup projektu to 6 ręcznych kroków z `README.md`. Użytkownik chce jeden skrypt, który można uruchamiać wielokrotnie, wznawiać po przerwaniu i który **powtarza krok tylko wtedy, gdy zmienił się jego plik źródłowy**. Stan ma być zapisany w `node_modules` (jest w `.gitignore`), jako plik z hashami.
+
+Ustalenia z eksploracji:
+- **`prisma/seed.ts` jest destrukcyjny** (`deleteMany()` na wszystkich tabelach). Zmiana hasha seeda nie może sama powodować ponownego seedowania. Seed zależy od stanu bazy, a nie od hasha.
+- `prisma generate` i `prisma db push` są idempotentne i szybkie, więc ich pominięcie to tylko optymalizacja.
+- `lib/session-token.ts` wymaga `SESSION_SECRET` ≥ 32 znaki, a placeholder z `.env.example` jest za krótki.
+- Tabele SQLite mają nazwy modeli (`User`, `Product`; brak `@@map`).
+- `scripts/` nie istnieje. `better-sqlite3` jest zależnością, więc po instalacji skrypt może sprawdzić stan bazy.
+
+## Plik stanu
+`node_modules/.cache/setup-state.json` (katalog `.cache` tworzony przez skrypt):
+
+```json
+{ "version": 1, "steps": { "install": { "hash": "…", "at": "ISO-data" }, "generate": {…}, "push": {…}, "seed": {…} } }
+```
+
+Zasady:
+- Hash to `sha256` z zawartości plików wejściowych kroku (połączone w stałej kolejności). Nieistniejący plik liczy się jako pusty.
+- Krok jest pomijany, gdy zapisany hash = bieżący hash **i** artefakt kroku nadal istnieje (kontrola zdrowego rozsądku, np. plik bazy).
+- Stan zapisuje się **po każdym udanym kroku** (zapis do pliku tymczasowego i `rename`), więc przerwanie w połowie zachowuje postęp. Krok zakończony błędem nie jest zapisywany.
+- Uszkodzony lub brakujący plik stanu = pusty stan. Usunięcie `node_modules` usuwa też stan, co jest zamierzone.
+- Dane są chronione niezależnie od stanu (patrz krok seed), więc utrata pliku stanu nigdy nie kasuje danych.
+
+## Kroki i ich wejścia
+
+| Krok | Plik(i) wejściowe do hasha | Dodatkowy warunek pominięcia | Akcja |
+| --- | --- | --- | --- |
+| Node | — | — | Błąd, jeśli główna wersja < 20 (Next 16 wymaga ≥ 20.9) |
+| `install` | `package.json`, `package-lock.json` | istnieje `node_modules/.package-lock.json` | `npm install` |
+| `.env` | `.env.example` | — | Zawsze tania walidacja (bez hasha): brak pliku → kopia z `.env.example`. `SESSION_SECRET` pusty, < 32 znaki lub placeholder → nowy z `crypto.randomBytes(32).toString('hex')`, podmieniana tylko ta linia. Brakujące klucze z `.env.example` są dopisywane. Istniejące wartości nie są nadpisywane. |
+| `generate` | `prisma/schema.prisma`, `prisma.config.ts`, hash kroku `install` | — | `npx prisma generate` |
+| `push` | `prisma/schema.prisma`, `.env` → `DATABASE_URL` | plik bazy istnieje | `npx prisma db push` (bez `--accept-data-loss`) |
+| `seed` | `prisma/seed.ts` (tylko informacyjnie) | baza niepusta | Jeśli `SELECT count(*) FROM Product` = 0 → `npm run seed`. Jeśli baza niepusta i hash `seed.ts` się zmienił → tylko podpowiedź „użyj `--reseed`”. |
+
+Zmiana wejścia kroku `install` unieważnia `generate` (nowy klient Prisma po aktualizacji pakietów), a zmiana `schema.prisma` unieważnia `generate` i `push`.
+
+Opcje CLI:
+- `--force`: ignoruje hashe i powtarza `install`, `generate`, `push` (seed nadal tylko na pustej bazie).
+- `--reseed`: wymusza seed i wypisuje ostrzeżenie o kasowaniu danych.
+- `--status`: wypisuje, które kroki są aktualne, a które do wykonania, bez zmian w systemie.
+- `--help`.
+
+Każdy krok loguje `✔ aktualny (pominięto)` albo `▶ wykonano` albo `✖ błąd`. Błąd kończy skrypt kodem ≠ 0 z podpowiedzią „popraw przyczynę i uruchom `npm run setup` ponownie”.
+
+## Szczegóły wykonania
+- `scripts/setup.mjs`: Node ESM, na starcie wyłącznie wbudowane moduły (musi działać przed `npm install`). `better-sqlite3` ładowany dynamicznie dopiero w kroku seed.
+- `npm`/`npx` przez `spawnSync` z `shell: true` i `stdio: 'inherit'` (na Windows `.cmd` bez shella daje EINVAL). `cwd` = katalog główny projektu, wyliczony z `import.meta.url`.
+- Ścieżka bazy z `DATABASE_URL` rozwiązywana względem katalogu głównego, tak jak w `lib/db.ts` i `prisma/seed.ts`.
+- Czytelnych logów jest dość, żeby zrozumieć, co się zdarzyło po wznowieniu.
+
+## Pliki do zmiany
+- **Nowy** `scripts/setup.mjs`.
+- `package.json`: dodać `"setup": "node scripts/setup.mjs"` i `"dev": "next dev"` (`dev` zastępuje usunięty, nieistniejący skrypt).
+- `README.md`: „Szybki start” (`npm run setup`, potem `npm run dev`). Sekcja ręczna zostaje jako alternatywa. Opis pliku stanu, `--force`, `--reseed`, `--status` oraz wiersze w tabeli skryptów.
+- `.gitignore`: bez zmian, bo `/node_modules` już jest wykluczone.
+
+## Weryfikacja
+1. **Pusty stan** (bez `node_modules`, `.env`, `workshop.db`): `npm run setup` → wszystkie kroki wykonane, kod 0, powstaje `node_modules/.cache/setup-state.json` z 4 hashami. `npm run dev` + Playwright: produkty widoczne, logowanie `test@shopeasy.pl` / `Test1234!` działa.
+2. **Idempotencja**: drugie `npm run setup` → wszystkie kroki `✔ aktualny`, hash `.env` bez zmian, dane nietknięte, czas ≪ pierwszego uruchomienia.
+3. **Reakcja na zmianę źródła**: dopisać komentarz do `prisma/schema.prisma` → ponownie wykonane tylko `generate` i `push`. Zmiana `package.json` → `install` i `generate`. Zmiana `seed.ts` przy niepustej bazie → tylko podpowiedź, dane zostają.
+4. **Wznowienie**: Ctrl+C w trakcie `npm install` → kolejne uruchomienie dokańcza. Usunąć sam `workshop.db` → odtworzone `push` i `seed`. Usunąć sam `.env` → nowy z poprawnym sekretem. Ustawić `SESSION_SECRET=abc` → podmieniony.
+5. **Uszkodzony stan**: wpisać śmieci do `setup-state.json` → traktowany jako pusty, setup przechodzi, dane (niepusta baza) nietknięte.
+6. **Ochrona danych**: dodać zamówienie, uruchomić `npm run setup` oraz `--force` → dane zostają. `--reseed` → reset z ostrzeżeniem.
+7. `--status` niczego nie modyfikuje (porównać `git status` i mtime plików).
+8. `npm run typecheck` i `npm run lint`.
+9. macOS nie da się sprawdzić z tej maszyny. Skrypt używa wyłącznie API Node niezależnych od systemu, ale w README warto poprosić osobę z Mac o potwierdzenie.
+````
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:26Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+#!/usr/bin/env node
+/**
+ * Idempotentny setup projektu: `npm run setup`.
+ *
+ * Każdy krok ma hash swoich plików wejściowych zapisany w node_modules/.cache/setup-state.json.
+ * Krok jest pomijany, jeśli hash się zgadza i jego artefakt istnieje. Stan zapisywany jest po każdym
+ * udanym kroku, więc po przerwaniu wznowienie zaczyna od pierwszego niedokończonego kroku.
+ *
+ * Opcje:
+ *   --status   tylko raport, bez zmian w systemie
+ *   --force    ignoruje hashe i powtarza install, generate i push
+ *   --reseed   wymusza seed nawet na niepustej bazie (kasuje dane!)
+ *   --help
+ */
+import { spawnSync } from 'node:child_process'
+import { createHash, randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const STATE_DIR = join(ROOT, 'node_modules', '.cache')
+const STATE_FILE = join(STATE_DIR, 'setup-state.json')
+const ENV_FILE = join(ROOT, '.env')
+const ENV_EXAMPLE = join(ROOT, '.env.example')
+const PLACEHOLDER_SECRET = 'generate-with-npm-run-workshop-setup'
+const MIN_NODE_MAJOR = 20
+
+const ARGS = new Set(process.argv.slice(2))
+const FORCE = ARGS.has('--force')
+const RESEED = ARGS.has('--reseed')
+const STATUS = ARGS.has('--status')
+
+class StepError extends Error {}
+
+const log = (msg) => console.log(msg)
+const warn = (msg) => console.warn(`⚠ ${msg}`)
+
+// ─── Pomocnicze: hashe, stan, polecenia ─────────────────────────────────────
+
+function fileDigest(rel) {
+  const p = join(ROOT, rel)
+  return existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex') : 'brak'
+}
+
+const fileEntry = (rel) => [rel, fileDigest(rel)]
+
+function digest(entries) {
+  const h = createHash('sha256')
+  for (const [k, v] of entries) h.update(`${k}\0${v}\0`)
+  return h.digest('hex')
+}
+
+function loadState() {
+  try {
+    const s = JSON.parse(readFileSync(STATE_FILE, 'utf8'))
+    if (s && s.version === 1 && s.steps && typeof s.steps === 'object') return s
+  } catch {
+    // brak lub uszkodzony plik stanu = pusty stan
+  }
+  return { version: 1, steps: {} }
+}
+
+function saveState(state) {
+  mkdirSync(STATE_DIR, { recursive: true })
+  const tmp = `${STATE_FILE}.tmp`
+  writeFileSync(tmp, JSON.stringify(state, null, 2))
+  renameSync(tmp, STATE_FILE)
+}
+
+function record(state, key, hash) {
+  state.steps[key] = { hash, at: new Date().toISOString() }
+  saveState(state)
+}
+
+function sh(command) {
+  const r = spawnSync(command, { cwd: ROOT, shell: true, stdio: 'inherit' })
+  if (r.error || r.status !== 0) throw new StepError(`Polecenie zakończyło się błędem: ${command}`)
+}
+
+function readDatabaseUrl() {
+  const env = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : ''
+  const m = env.match(/^DATABASE_URL=(.*)$/m)
+  return (m ? m[1].trim() : 'file:./workshop.db').replace(/^"(.*)"$/, '$1')
+}
+
+function dbFilePath() {
+  const url = readDatabaseUrl()
+  return url.startsWith('file:') ? resolve(ROOT, url.slice(5)) : null
+}
+
+function productCount(dbPath) {
+  if (!dbPath || !existsSync(dbPath)) return null
+  const require = createRequire(join(ROOT, 'package.json'))
+  const Database = require('better-sqlite3')
+  const db = new Database(dbPath, { readonly: true, fileMustExist: true })
+  try {
+    return db.prepare('SELECT count(*) AS n FROM Product').get().n
+  } catch {
+    return 0 // tabela jeszcze nie istnieje
+  } finally {
+    db.close()
+  }
+}
+
+// ─── Krok: .env (zawsze tani, bez hasha) ───────────────────────────────────
+
+function ensureEnv() {
+  if (!existsSync(ENV_EXAMPLE)) throw new StepError('Brak pliku .env.example.')
+  const example = readFileSync(ENV_EXAMPLE, 'utf8')
+  let env = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : null
+  const changes = []
+
+  if (env === null) {
+    env = example
+    changes.push('utworzono .env z .env.example')
+  }
+
+  for (const [, key, value] of example.matchAll(/^([A-Z_][A-Z0-9_]*)=(.*)$/gm)) {
+    if (!new RegExp(`^${key}=`, 'm').test(env)) {
+      env = `${env.replace(/\s*$/, '\n')}${key}=${value}\n`
+      changes.push(`dopisano brakujący ${key}`)
+    }
+  }
+
+  const m = env.match(/^SESSION_SECRET=(.*)$/m)
+  const current = m ? m[1].trim().replace(/^"(.*)"$/, '$1') : ''
+  if (!current || current.length < 32 || current === PLACEHOLDER_SECRET) {
+    const line = `SESSION_SECRET="${randomBytes(32).toString('hex')}"`
+    env = m ? env.replace(/^SESSION_SECRET=.*$/m, line) : `${env.replace(/\s*$/, '\n')}${line}\n`
+    changes.push(current ? 'wygenerowano nowy SESSION_SECRET (poprzedni był za krótki lub placeholderem)' : 'wygenerowano SESSION_SECRET')
+  }
+
+  if (changes.length) writeFileSync(ENV_FILE, env)
+  return changes
+}
+
+function envStep() {
+  const changes = ensureEnv()
+  if (changes.length) {
+    log('▶ Plik .env')
+    for (const c of changes) log(`    • ${c}`)
+  } else {
+    log('✔ Plik .env jest aktualny (pominięto)')
+  }
+}
+
+// ─── Kroki oparte o hash ───────────────────────────────────────────────────
+
+const steps = [
+  {
+    key: 'install',
+    name: 'Zależności (npm install)',
+    hash: () => digest([fileEntry('package.json'), fileEntry('package-lock.json')]),
+    artifactOk: () => existsSync(join(ROOT, 'node_modules', '.package-lock.json')),
+    action: () => sh('npm install'),
+  },
+  {
+    key: 'generate',
+    name: 'Klient Prisma (prisma generate)',
+    // zmiana zależności przebudowuje klienta, bo hash zawiera hash kroku install
+    hash: (state) => digest([
+      fileEntry('prisma/schema.prisma'),
+      fileEntry('prisma.config.ts'),
+      ['install', state.steps.install?.hash ?? 'brak'],
+    ]),
+    artifactOk: () => existsSync(join(ROOT, 'node_modules', '@prisma', 'client')),
+    action: () => sh('npx prisma generate'),
+  },
+  {
+    key: 'push',
+    name: 'Schemat bazy (prisma db push)',
+    hash: () => digest([fileEntry('prisma/schema.prisma'), ['DATABASE_URL', readDatabaseUrl()]]),
+    artifactOk: () => {
+      const p = dbFilePath()
+      return p !== null && existsSync(p)
+    },
+    action: () => sh('npx prisma db push'),
+  },
+]
+
+function execute(step, state) {
+  const hash = step.hash(state)
+  if (!FORCE && state.steps[step.key]?.hash === hash && step.artifactOk()) {
+    log(`✔ ${step.name} — aktualny (pominięto)`)
+    return
+  }
+  log(`▶ ${step.name}...`)
+  step.action()
+  record(state, step.key, step.hash(state))
+  log(`▶ ${step.name} — wykonano`)
+}
+
+// ─── Krok: dane startowe (niezależny od hasha, bo seed kasuje dane) ───────
+
+function seedStep(state) {
+  const dbPath = dbFilePath()
+  const count = productCount(dbPath)
+  if (count === null) throw new StepError(`Brak bazy ${dbPath}. Krok push nie utworzył pliku.`)
+
+  const seedHash = fileDigest('prisma/seed.ts')
+
+  if (count === 0) {
+    log('▶ Dane startowe (npm run seed)...')
+    sh('npm run seed')
+    record(state, 'seed', seedHash)
+    return
+  }
+
+  if (RESEED) {
+    warn('--reseed: seed skasuje istniejące dane (użytkownicy, zamówienia, koszyki).')
+    sh('npm run seed')
+    record(state, 'seed', seedHash)
+    return
+  }
+
+  const last = state.steps.seed
+  if (last && last.hash !== seedHash) {
+    warn('prisma/seed.ts się zmienił, ale baza ma już dane — pomijam. Użyj `npm run setup -- --reseed`, aby zresetować dane.')
+  } else {
+    log(`✔ Dane startowe już są (${count} produktów) — pomijam`)
+  }
+}
+
+// ─── Tryby: --status, --help ──────────────────────────────────────────────
+
+function printStatus() {
+  const state = loadState()
+  log(`.env: ${existsSync(ENV_FILE) ? 'istnieje' : 'brak'}`)
+  for (const step of steps) {
+    const current = state.steps[step.key]?.hash === step.hash(state) && step.artifactOk()
+    log(`${current ? '✔ aktualny' : '○ do wykonania'}  ${step.name}`)
+  }
+  try {
+    const count = productCount(dbFilePath())
+    log(`Dane startowe: ${count === null ? 'brak bazy' : count === 0 ? 'baza pusta' : `${count} produktów`}`)
+  } catch (e) {
+    log(`Dane startowe: nie można odczytać bazy (${e.message})`)
+  }
+}
+
+function printHelp() {
+  log(`Użycie: npm run setup -- [opcje]
+
+Bez opcji uruchamia kolejne kroki i pomija te, które są aktualne.
+
+  --status   tylko raport stanu, bez zmian
+  --force    powtarza npm install, prisma generate i prisma db push
+  --reseed   wymusza seed nawet na bazie z danymi (kasuje dane!)
+  --help     ta pomoc`)
+}
+
+function checkNode() {
+  const major = Number(process.versions.node.split('.')[0])
+  if (major < MIN_NODE_MAJOR) {
+    throw new StepError(`Wymagany Node.js ≥ ${MIN_NODE_MAJOR}, masz ${process.versions.node}.`)
+  }
+}
+
+// ─── Główna ścieżka ───────────────────────────────────────────────────────
+
+function main() {
+  if (ARGS.has('--help')) return printHelp()
+  checkNode()
+  if (STATUS) return printStatus()
+
+  const state = loadState()
+  envStep()
+  for (const step of steps) execute(step, state)
+  seedStep(state)
+
+  log('')
+  log('✔ Setup gotowy. Uruchom serwer: npm run dev')
+  log('  Adres: http://localhost:3000')
+  log('  Konto testowe: test@shopeasy.pl / Test1234!')
+}
+
+try {
+  main()
+} catch (e) {
+  if (e instanceof StepError) {
+    console.error(`✖ ${e.message}`)
+    console.error('  Popraw przyczynę i uruchom `npm run setup` ponownie. Zapisany postęp zostaje.')
+  } else {
+    console.error(e)
+  }
+  process.exit(1)
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\scripts\setup.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:27Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./README.md`
+
+````text
+1	# sages-ai-code-2-open-1226
+2	
+3	Sklep demonstracyjny **ShopEasy**: Next.js 16 (App Router), React 19, Prisma 7 z SQLite.
+4	
+5	## Wymagania
+6	
+7	- Node.js 24.x (`node -v`)
+8	- npm (`npm -v`)
+9	- Git
+10	
+11	Działa na Windows, macOS i Linuxie. Polecenia są podane dla obu systemów.
+12	
+13	## Uruchomienie krok po kroku
+14	
+15	Wszystkie polecenia uruchamiaj w katalogu głównym projektu.
+16	
+17	### 1. Zainstaluj zależności
+18	
+19	Windows i macOS/Linux (to samo polecenie):
+20	
+21	```sh
+22	npm install
+23	```
+24	
+25	### 2. Utwórz plik `.env`
+26	
+27	Windows (PowerShell):
+28	
+29	```powershell
+30	Copy-Item .env.example .env
+31	```
+32	
+33	macOS / Linux:
+34	
+35	```sh
+36	cp .env.example .env
+37	```
+38	
+39	`SESSION_SECRET` w `.env.example` to tylko placeholder. Aplikacja wymaga sekretu co najmniej 32 znaki (`lib/session-token.ts`), więc wygeneruj własny (Windows i macOS/Linux, to samo polecenie):
+40	
+41	```sh
+42	node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+43	```
+44	
+45	Wklej wynik jako wartość `SESSION_SECRET` w `.env`. Plik `.env` nie jest commitowany.
+46	
+47	### 3. Wygeneruj klienta Prisma
+48	
+49	```sh
+50	npx prisma generate
+51	```
+52	
+53	### 4. Utwórz bazę danych
+54	
+55	Repozytorium nie zawiera migracji, więc baza powstaje ze schematu:
+56	
+57	```sh
+58	npx prisma db push
+59	```
+60	
+61	Tworzy plik `workshop.db` w katalogu głównym.
+62	
+63	### 5. Załaduj dane startowe
+64	
+65	```sh
+66	npm run seed
+67	```
+68	
+69	Tworzy 3 kategorie, 12 produktów i użytkownika testowego:
+70	
+71	- e-mail: `test@shopeasy.pl`
+72	- hasło: `Test1234!`
+73	
+74	Seed działa tylko przy `WORKSHOP_MODE="true"` i `DATABASE_URL="file:./workshop.db"` (ustawione w `.env.example`).
+75	
+76	### 6. Uruchom serwer deweloperski
+77	
+78	```sh
+79	npx next dev
+80	```
+81	
+82	Aplikacja jest dostępna pod http://localhost:3000.
+83	
+84	## Sprawdzenie działania
+85	
+86	- http://localhost:3000 pokazuje stronę główną z produktami.
+87	- http://localhost:3000/login — zaloguj się danymi testowymi.
+88	- http://localhost:3000/account/profile — po zalogowaniu widać profil użytkownika.
+89	- http://localhost:3000/debug/emails — skrzynka z mailami weryfikacyjnymi i resetu hasła (dostępna tylko przy `WORKSHOP_MODE="true"`).
+90	
+91	## Zmienne środowiskowe
+92	
+93	| Zmienna | Opis |
+94	| --- | --- |
+95	| `DATABASE_URL` | Ścieżka do bazy SQLite, np. `file:./workshop.db` |
+96	| `WORKSHOP_MODE` | `true` włącza tryb warsztatowy (seed, `/debug/emails`) |
+97	| `SESSION_SECRET` | Sekret do podpisywania sesji, min. 32 znaki |
+98	| `PAYMENT_MOCK_MODE` | Tryb mockowanej płatności, domyślnie `normal` |
+99	| `PAYMENT_TIMEOUT_MS` | Opóźnienie mockowanej płatności w ms, domyślnie `250` |
+100	| `NEXT_PUBLIC_BASE_URL` | Opcjonalnie: adres aplikacji w linkach w mailach, domyślnie `http://localhost:3000` |
+101	
+102	## Skrypty npm
+103	
+104	| Skrypt | Działanie |
+105	| --- | --- |
+106	| `npx next dev` | Serwer deweloperski |
+107	| `npm run build` | Build produkcyjny |
+108	| `npm start` | Start buildu produkcyjnego |
+109	| `npm run seed` | Dane startowe |
+110	| `npm run typecheck` | Sprawdzenie typów TypeScript |
+111	| `npm run lint` | ESLint |
+112
+````
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:27Z)**_
+
+Dodaję skrypty `setup` i `dev` do `package.json`.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:28Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\package.json has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:29Z)**_
+
+Aktualizuję README: szybki start z `npm run setup`, ręczna ścieżka jako alternatywa, opis opcji i pliku stanu.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# sages-ai-code-2-open-1226
+
+Sklep demonstracyjny **ShopEasy**: Next.js 16 (App Router), React 19, Prisma 7 z SQLite.
+
+## Wymagania
+
+- Node.js 20 lub nowszy (zalecany 24.x, `node -v`)
+- npm (`npm -v`)
+- Git
+
+Działa na Windows, macOS i Linuxie. Polecenia są podane dla obu systemów.
+
+## Szybki start
+
+Wszystkie polecenia uruchamiaj w katalogu głównym projektu.
+
+```sh
+npm run setup
+npm run dev
+```
+
+Potem otwórz http://localhost:3000.
+
+`npm run setup` wykonuje wszystkie kroki instalacji (zależności, `.env`, klient Prisma, baza, dane startowe). Można go uruchamiać wielokrotnie: kroki, które są już zrobione, są pomijane. Jeśli setup zostanie przerwany (np. Ctrl+C w trakcie `npm install`), kolejne uruchomienie dokończy pracę od miejsca przerwania.
+
+### Opcje setupu
+
+| Polecenie | Działanie |
+| --- | --- |
+| `npm run setup` | Wykonuje tylko kroki, które są nieaktualne |
+| `npm run setup -- --status` | Pokazuje stan kroków, niczego nie zmienia |
+| `npm run setup -- --force` | Ignoruje zapisany stan i powtarza `npm install`, `prisma generate` i `prisma db push` |
+| `npm run setup -- --reseed` | Wymusza seed danych startowych. **Kasuje** użytkowników, zamówienia i koszyki |
+| `npm run setup -- --help` | Pomoc |
+
+### Jak setup decyduje, co pominąć
+
+Stan zapisany jest w `node_modules/.cache/setup-state.json` (katalog jest ignorowany przez Git). Każdy krok zapamiętuje hash swoich plików wejściowych:
+
+- `npm install` — `package.json` i `package-lock.json`,
+- `prisma generate` — `prisma/schema.prisma`, `prisma.config.ts` i wynik kroku instalacji,
+- `prisma db push` — `prisma/schema.prisma` i `DATABASE_URL`.
+
+Krok jest pominięty, jeśli hash się nie zmienił i jego artefakt istnieje (np. folder `node_modules` albo plik bazy). Jeśli zmienisz plik źródłowy, krok wykona się ponownie.
+
+Dane startowe działają inaczej. Seed czyści wszystkie tabele, więc wykonuje się tylko wtedy, gdy baza jest pusta. Jeśli `prisma/seed.ts` się zmienił, a baza ma już dane, setup wypisuje ostrzeżenie zamiast kasować dane. Zresetować je można świadomie opcją `--reseed`.
+
+Usunięcie `node_modules` usuwa też plik stanu, więc następny setup wykona wszystkie kroki od nowa. Dane w bazie nie są przy tym kasowane, dopóki nie uruchomisz `--reseed`.
+
+### Co robi `.env`
+
+Setup tworzy `.env` z `.env.example`, jeśli go nie ma. Generuje `SESSION_SECRET`, jeśli jest pusty, krótszy niż 32 znaki albo nadal ma wartość placeholder. Istniejących poprawnych wartości nie nadpisuje.
+
+## Uruchomienie ręczne (krok po kroku)
+
+Ta ścieżka działa dokładnie tak samo jak `npm run setup`. Przydaje się, gdy chcesz zobaczyć każdy krok osobno.
+
+### 1. Zainstaluj zależności
+
+```sh
+npm install
+```
+
+### 2. Utwórz plik `.env`
+
+Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+macOS / Linux:
+
+```sh
+cp .env.example .env
+```
+
+`SESSION_SECRET` w `.env.example` to tylko placeholder. Aplikacja wymaga sekretu co najmniej 32 znaki (`lib/session-token.ts`), więc wygeneruj własny:
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Wklej wynik jako wartość `SESSION_SECRET` w `.env`. Plik `.env` nie jest commitowany.
+
+### 3. Wygeneruj klienta Prisma
+
+```sh
+npx prisma generate
+```
+
+### 4. Utwórz bazę danych
+
+Repozytorium nie zawiera migracji, więc baza powstaje ze schematu:
+
+```sh
+npx prisma db push
+```
+
+Tworzy plik `workshop.db` w katalogu głównym.
+
+### 5. Załaduj dane startowe
+
+```sh
+npm run seed
+```
+
+Tworzy 3 kategorie, 12 produktów i użytkownika testowego:
+
+- e-mail: `test@shopeasy.pl`
+- hasło: `Test1234!`
+
+Seed działa tylko przy `WORKSHOP_MODE="true"` i `DATABASE_URL="file:./workshop.db"` (ustawione w `.env.example`).
+
+### 6. Uruchom serwer deweloperski
+
+```sh
+npm run dev
+```
+
+## Sprawdzenie działania
+
+- http://localhost:3000 pokazuje stronę główną z produktami.
+- http://localhost:3000/login — zaloguj się danymi testowymi.
+- http://localhost:3000/account/profile — po zalogowaniu widać profil użytkownika.
+- http://localhost:3000/debug/emails — skrzynka z mailami weryfikacyjnymi i resetu hasła (dostępna tylko przy `WORKSHOP_MODE="true"`).
+
+## Zmienne środowiskowe
+
+| Zmienna | Opis |
+| --- | --- |
+| `DATABASE_URL` | Ścieżka do bazy SQLite, np. `file:./workshop.db` |
+| `WORKSHOP_MODE` | `true` włącza tryb warsztatowy (seed, `/debug/emails`) |
+| `SESSION_SECRET` | Sekret do podpisywania sesji, min. 32 znaki |
+| `PAYMENT_MOCK_MODE` | Tryb mockowanej płatności, domyślnie `normal` |
+| `PAYMENT_TIMEOUT_MS` | Opóźnienie mockowanej płatności w ms, domyślnie `250` |
+| `NEXT_PUBLIC_BASE_URL` | Opcjonalnie: adres aplikacji w linkach w mailach, domyślnie `http://localhost:3000` |
+
+## Skrypty npm
+
+| Skrypt | Działanie |
+| --- | --- |
+| `npm run setup` | Idempotentny setup (patrz wyżej) |
+| `npm run dev` | Serwer deweloperski |
+| `npm run build` | Build produkcyjny |
+| `npm start` | Start buildu produkcyjnego |
+| `npm run seed` | Dane startowe (tylko pusta baza, patrz wyżej) |
+| `npm run typecheck` | Sprawdzenie typów TypeScript |
+| `npm run lint` | ESLint |
+
+````
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\README.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:39Z)**_
+
+Teraz testuję. Najpierw tryby tylko do odczytu.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:43Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show setup help and read-only status
+
+`npm run setup -- --help && echo "=== status ===" && npm run setup -- --status`
+
+```text
+> shopeasy-devs@0.1.0 setup
+> node scripts/setup.mjs --help
+
+Użycie: npm run setup -- [opcje]
+
+Bez opcji uruchamia kolejne kroki i pomija te, które są aktualne.
+
+  --status   tylko raport stanu, bez zmian
+  --force    powtarza npm install, prisma generate i prisma db push
+  --reseed   wymusza seed nawet na bazie z danymi (kasuje dane!)
+  --help     ta pomoc
+=== status ===
+
+> shopeasy-devs@0.1.0 setup
+> node scripts/setup.mjs --status
+
+.env: istnieje
+○ do wykonania  Zależności (npm install)
+○ do wykonania  Klient Prisma (prisma generate)
+○ do wykonania  Schemat bazy (prisma db push)
+Dane startowe: 12 produktów
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:01:44Z)**_
+
+Status działa. Pierwsze pełne uruchomienie: stanu jeszcze nie ma, więc powinno wykonać kroki instalacji, generowania i push, a dane startowe pominąć.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:02Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run full setup on existing workspace (first run)
+
+`md5sum .env > /c/Users/ev45i/AppData/Local/Temp/claude/s/988352885498/scratchpad/env.before && npm run setup 2>&1 | grep -v "^npm warn\|funding\|npm fund\|npm audit\|vulnerabilit" | tail -n 40; echo "exit=${PIPESTATUS[0]}"`
+
+```text
+> shopeasy-devs@0.1.0 setup
+> node scripts/setup.mjs
+
+✔ Plik .env jest aktualny (pominięto)
+▶ Zależności (npm install)...
+
+up to date, audited 723 packages in 8s
+
+
+
+To address issues that do not require attention, run:
+
+To address all issues, run:
+
+▶ Zależności (npm install) — wykonano
+▶ Klient Prisma (prisma generate)...
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+
+✔ Generated Prisma Client (v7.8.0) to .\node_modules\@prisma\client in 144ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+
+▶ Klient Prisma (prisma generate) — wykonano
+▶ Schemat bazy (prisma db push)...
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": SQLite database "workshop.db" at "file:./workshop.db"
+
+The database is already in sync with the Prisma schema.
+
+▶ Schemat bazy (prisma db push) — wykonano
+✔ Dane startowe już są (12 produktów) — pomijam
+
+✔ Setup gotowy. Uruchom serwer: npm run dev
+  Adres: http://localhost:3000
+  Konto testowe: test@shopeasy.pl / Test1234!
+exit=0
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:03Z)**_
+
+Pierwsze uruchomienie przeszło. Teraz drugie. Wszystkie kroki powinny być pominięte, a `.env` nie powinien się zmienić.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:06Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run setup again to verify it skips completed steps
+
+`npm run setup 2>&1 | tail -n 12; md5sum -c /c/Users/ev45i/AppData/Local/Temp/claude/s/988352885498/scratchpad/env.before; echo "--- state:"; cat node_modules/.cache/setup-state.json | head -n 30`
+
+```text
+> shopeasy-devs@0.1.0 setup
+> node scripts/setup.mjs
+
+✔ Plik .env jest aktualny (pominięto)
+✔ Zależności (npm install) — aktualny (pominięto)
+✔ Klient Prisma (prisma generate) — aktualny (pominięto)
+✔ Schemat bazy (prisma db push) — aktualny (pominięto)
+✔ Dane startowe już są (12 produktów) — pomijam
+
+✔ Setup gotowy. Uruchom serwer: npm run dev
+  Adres: http://localhost:3000
+  Konto testowe: test@shopeasy.pl / Test1234!
+.env: OK
+--- state:
+{
+  "version": 1,
+  "steps": {
+    "install": {
+      "hash": "a718b5e48ea859e9cf607d845ec50148b523affbe0c9dfd899ff1293a7800ecc",
+      "at": "2026-12-16T14:01:56.335Z"
+    },
+    "generate": {
+      "hash": "e29575321f87678c6f8c476199416c08fad57c61d2f03ae127eff30491c2641c",
+      "at": "2026-12-16T14:01:59.295Z"
+    },
+    "push": {
+      "hash": "09418390a07fc9a8945ef7577fef1b63e9fb8bfe0513bdbd7822d4f30d9ea279",
+      "at": "2026-12-16T14:02:02.027Z"
+    }
+  }
+}
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:09Z)**_
+
+Drugie uruchomienie pominęło wszystkie kroki, a `.env` się nie zmienił. Sprawdzam, czy zmiana pliku źródłowego wymusza ponowne wykonanie tylko odpowiednich kroków. Tymczasowo dopisuję komentarz do schematu, sprawdzam status i przywracam plik z kopii.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:14Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Verify a schema change marks only generate and push as stale
+
+`S=/c/Users/ev45i/AppData/Local/Temp/claude/s/988352885498/scratchpad && cp prisma/schema.prisma $S/schema.bak && printf '\n// test\n' >> prisma/schema.prisma && npm run setup -- --status 2>&1 | tail -n 8; cp $S/schema.bak prisma/schema.prisma && cmp prisma/schema.prisma $S/schema.bak && echo "schema restored" && npm run setup -- --status 2>&1 | tail -n 6`
+
+```text
+> shopeasy-devs@0.1.0 setup
+> node scripts/setup.mjs --status
+
+.env: istnieje
+✔ aktualny  Zależności (npm install)
+○ do wykonania  Klient Prisma (prisma generate)
+○ do wykonania  Schemat bazy (prisma db push)
+Dane startowe: 12 produktów
+schema restored
+
+.env: istnieje
+✔ aktualny  Zależności (npm install)
+✔ aktualny  Klient Prisma (prisma generate)
+✔ aktualny  Schemat bazy (prisma db push)
+Dane startowe: 12 produktów
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:15Z)**_
+
+Zmiana schematu wymusza tylko `generate` i `push`, a `install` zostaje pominięty. Sprawdzam typy, lint i czy serwer dev nadal odpowiada.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:34Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run typecheck, lint on setup script, and check dev server
+
+`npm run typecheck 2>&1 | tail -n 5; echo "typecheck exit=$?"; npx eslint scripts/setup.mjs 2>&1 | tail -n 15; echo "eslint exit=${PIPESTATUS[0]}"; curl -s -o /dev/null -w "dev server: %{http_code}\n" http://localhost:3000/`
+
+```text
+Exit code 7
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck exit=0
+eslint exit=0
+dev server: 000
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:35Z)**_
+
+Typy i lint przeszły. Serwer dev nie odpowiada (kod 000). Sprawdzam log.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:36Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect dev server log and running node processes
+
+`tail -n 8 /c/Users/ev45i/AppData/Local/Temp/claude/s/988352885498/scratchpad/next-dev.log; echo ---; ps -W 2>/dev/null | grep -i node | head -5`
+
+```text
+ GET /login?next=%2Faccount 200 in 1971ms (next.js: 1525ms, application-code: 446ms)
+ POST /api/auth/login 200 in 1059ms (next.js: 526ms, application-code: 533ms)
+ GET /account 404 in 476ms (next.js: 409ms, proxy.ts: 18ms, application-code: 49ms)
+ GET /account 404 in 49ms (next.js: 10ms, proxy.ts: 11ms, application-code: 28ms)
+ GET /account 404 in 77ms (next.js: 9ms, proxy.ts: 9ms, application-code: 59ms)
+ GET /account/profile 200 in 487ms (next.js: 395ms, proxy.ts: 4ms, application-code: 88ms)
+ POST /api/smartthings 404 in 32ms (next.js: 5ms, application-code: 28ms)
+[?25h
+---
+    90120       0       0      24584  ?              0   Dec 13 C:\Program Files\Microsoft VS Code\c1c08d4bc3\resources\app\node_modules.asar.unpacked\@microsoft\copilot-sdk-win32-x64\prebuilds\win32-x64\copilot-runtime.exe
+    81840       0       0      16304  ?              0   Dec 13 C:\Users\ev45i\AppData\Roaming\Code\agent-host\sdk-cache\codex\0.170.0\win32-x64\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe
+    74968       0       0       9432  ?              0   Dec 13 C:\Users\ev45i\AppData\Roaming\Code\agent-host\sdk-cache\codex\0.170.0\win32-x64\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex-code-mode-host.exe
+    78552       0       0      13016  ?              0   Dec 13 C:\Program Files\WindowsApps\OpenAI.Codex_26.1201.5006.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node_repl.exe
+    77820       0       0      12284  ?              0   Dec 13 C:\ProgramData\nvm\v24.15.0\node.exe
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:38Z)**_
+
+Serwer dev zakończył się. Nie wiem dokładnie, kiedy, ale nie ma już procesu `next`. Uruchamiam go ponownie w tle i sprawdzam.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:52Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Restart Next dev server in background and verify it responds
+
+`(npx next dev > /c/Users/ev45i/AppData/Local/Temp/claude/s/988352885498/scratchpad/next-dev2.log 2>&1 &); sleep 12; curl -s -o /dev/null -w "home %{http_code}\n" http://localhost:3000/; curl -s -o /dev/null -w "profile %{http_code}\n" http://localhost:3000/account/profile`
+
+```text
+home 200
+profile 307
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:55Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show working tree changes
+
+`git status --short`
+
+```text
+ M README.md
+ M docs/ai-sessions/2026-12-16_13-26-34Z-pokaz-krok-po-kroku.md
+ M package.json
+?? docs/ai-sessions/2026-12-16_13-53-29Z-kill-port-3000.md
+?? docs/examples/poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md
+?? scripts/
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:02:59Z)**_
+
+Setup jest teraz idempotentny. `npm run setup` pomija kroki, które są aktualne, a po przerwaniu wznawia od miejsca przerwania. Nie commitowałem zmian.
+
+## Co dodałem
+
+- **`scripts/setup.mjs`** (nowy). Kolejność kroków: `.env`, `npm install`, `prisma generate`, `prisma db push`, dane startowe.
+- **Plik stanu** `node_modules/.cache/setup-state.json` z hashami plików wejściowych każdego kroku. Krok jest pomijany, gdy hash się zgadza i artefakt istnieje. Stan zapisuje się po każdym udanym kroku.
+- **Opcje:** `--status` (tylko raport), `--force` (powtarza install, generate i push), `--reseed` (seed na niepustej bazie, kasuje dane), `--help`.
+- **`package.json`:** dodałem `setup` i `dev` (`next dev`). `dev` zastępuje usunięty skrypt, który nie działał.
+- **`README.md`:** szybki start to `npm run setup` i `npm run dev`. Ręczna ścieżka została jako alternatywa, dodałem opis opcji i zasad pomijania kroków.
+
+## Sprawdzenie
+
+- `--status` pokazuje stan bez zmian w systemie.
+- Pierwsze `npm run setup` przeszło z kodem 0. Install, generate i push się wykonały, seed pominięty, bo baza ma dane.
+- Drugie uruchomienie pominęło wszystkie kroki. `.env` nie zmienił się (sprawdzone sumą MD5).
+- Dopisanie komentarza do `schema.prisma` oznaczyło jako nieaktualne tylko `generate` i `push`. Po przywróceniu pliku z kopii status wrócił do zielonego.
+- `npm run typecheck` i `eslint scripts/setup.mjs` przeszły bez błędów.
+
+Nie testowałem:
+- czystego startu bez `node_modules`, `.env` i `workshop.db`,
+- uszkodzonego pliku stanu,
+- macOS.
+
+## Decyzja do potwierdzenia
+
+Zmiana `prisma/seed.ts` **nie** uruchamia ponownego seeda automatycznie, gdy baza ma dane. Seed usuwa wszystkie tabele, więc automatyczny reseed skasowałby zamówienia i konta. Setup tylko ostrzega i wskazuje `--reseed`. Jeśli wolisz inne zachowanie, zmienię to.
+
+Drobna różnica względem planu: krok `.env` wykonuje się przed `npm install`, a nie po. Nie ma to wpływu, bo `.env` nie zależy od zależności.
+
+Serwer dev przestał odpowiadać w trakcie testów. Uruchomiłem go ponownie w tle, odpowiada na `/` kodem 200.
+
+---
+
+_**User (2026-12-16 14:04:33Z)**_
+
+commit this  -m "Człowiek, AI czy Skrypt!?"
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:04:35Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Review diff of files to commit
+
+`git diff --stat -- README.md package.json && git diff -- package.json && git status --short scripts/`
+
+```text
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+ README.md    | 58 ++++++++++++++++++++++++++++++++++++++++++++++++----------
+ package.json |  2 ++
+ 2 files changed, 50 insertions(+), 10 deletions(-)
+diff --git a/package.json b/package.json
+index 8b2fe5c..799b952 100644
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,8 @@
+   "version": "0.1.0",
+   "private": true,
+   "scripts": {
++    "setup": "node scripts/setup.mjs",
++    "dev": "next dev",
+     "build": "next build",
+     "start": "next start",
+     "lint": "eslint",
+?? scripts/
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:04:38Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stage setup script, README and package.json, then commit
+
+```bash
+git add README.md package.json scripts/setup.mjs && git commit -q -m "$(cat <<'EOF'
+Człowiek, AI czy Skrypt!?
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+EOF
+)" && git log --oneline -1 && git show --stat HEAD | tail -n 5 && git status --short
+```
+
+```text
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/setup.mjs', LF will be replaced by CRLF the next time Git touches it
+52de06b Człowiek, AI czy Skrypt!?
+
+ README.md         |  58 +++++++++--
+ package.json      |   2 +
+ scripts/setup.mjs | 289 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 339 insertions(+), 10 deletions(-)
+ M docs/ai-sessions/2026-12-16_13-26-34Z-pokaz-krok-po-kroku.md
+?? docs/ai-sessions/2026-12-16_13-53-29Z-kill-port-3000.md
+?? docs/examples/poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:04:40Z)**_
+
+Zacommitowane jako `52de06b` z wiadomością „Człowiek, AI czy Skrypt!?” i trailerem `Co-Authored-By: Claude Haiku 5.5`.
+
+W commicie są trzy pliki:
+- `scripts/setup.mjs` (nowy): idempotentny setup.
+- `package.json`: skrypty `setup` i `dev`.
+- `README.md`: instrukcja z `npm run setup`.
+
+Niezacommitowane pozostały `docs/ai-sessions/...` (zmieniony i nowy plik) oraz `docs/examples/poka-krok-po-kroku-....md`. Nie są częścią tej zmiany, więc ich nie dodawałem. Nie wypychałem commita na zdalne repozytorium.
+
+---
+
+_**User (2026-12-16 14:05:39Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\workshop.db in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+kill :3000
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:05:47Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Find process listening on port 3000
+
+```text
+LocalPort  State OwningProcess
+---------  ----- -------------
+     3000 Listen         85328
+
+
+ProcessId   : 85328
+Name        : node.exe
+CommandLine : "C:\Program Files\nodejs\node.exe" C:\Projects\sages-ai-code-2-open-1226\node_modules\next\dist\server\li
+              b\start-server.js
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:05:48Z)**_
+
+Na porcie 3000 działa serwer Next.js z tego projektu (PID 85328). Zatrzymuję go razem z procesami potomnymi.
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:05:54Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Stop the Next dev server on port 3000 and verify
+
+```text
+port 3000 wolny
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 14:05:54Z)**_
+
+Zatrzymałem serwer Next.js na porcie 3000 (PID 85328) i jego procesy potomne. Port 3000 jest wolny.
