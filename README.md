@@ -4,19 +4,58 @@ Sklep demonstracyjny **ShopEasy**: Next.js 16 (App Router), React 19, Prisma 7 z
 
 ## Wymagania
 
-- Node.js 24.x (`node -v`)
+- Node.js 20 lub nowszy (zalecany 24.x, `node -v`)
 - npm (`npm -v`)
 - Git
 
 Działa na Windows, macOS i Linuxie. Polecenia są podane dla obu systemów.
 
-## Uruchomienie krok po kroku
+## Szybki start
 
 Wszystkie polecenia uruchamiaj w katalogu głównym projektu.
 
-### 1. Zainstaluj zależności
+```sh
+npm run setup
+npm run dev
+```
 
-Windows i macOS/Linux (to samo polecenie):
+Potem otwórz http://localhost:3000.
+
+`npm run setup` wykonuje wszystkie kroki instalacji (zależności, `.env`, klient Prisma, baza, dane startowe). Można go uruchamiać wielokrotnie: kroki, które są już zrobione, są pomijane. Jeśli setup zostanie przerwany (np. Ctrl+C w trakcie `npm install`), kolejne uruchomienie dokończy pracę od miejsca przerwania.
+
+### Opcje setupu
+
+| Polecenie | Działanie |
+| --- | --- |
+| `npm run setup` | Wykonuje tylko kroki, które są nieaktualne |
+| `npm run setup -- --status` | Pokazuje stan kroków, niczego nie zmienia |
+| `npm run setup -- --force` | Ignoruje zapisany stan i powtarza `npm install`, `prisma generate` i `prisma db push` |
+| `npm run setup -- --reseed` | Wymusza seed danych startowych. **Kasuje** użytkowników, zamówienia i koszyki |
+| `npm run setup -- --help` | Pomoc |
+
+### Jak setup decyduje, co pominąć
+
+Stan zapisany jest w `node_modules/.cache/setup-state.json` (katalog jest ignorowany przez Git). Każdy krok zapamiętuje hash swoich plików wejściowych:
+
+- `npm install` — `package.json` i `package-lock.json`,
+- `prisma generate` — `prisma/schema.prisma`, `prisma.config.ts` i wynik kroku instalacji,
+- `prisma db push` — `prisma/schema.prisma` i `DATABASE_URL`.
+
+Krok jest pominięty, jeśli hash się nie zmienił i jego artefakt istnieje (np. folder `node_modules` albo plik bazy). Jeśli zmienisz plik źródłowy, krok wykona się ponownie.
+
+Dane startowe działają inaczej. Seed czyści wszystkie tabele, więc wykonuje się tylko wtedy, gdy baza jest pusta. Jeśli `prisma/seed.ts` się zmienił, a baza ma już dane, setup wypisuje ostrzeżenie zamiast kasować dane. Zresetować je można świadomie opcją `--reseed`.
+
+Usunięcie `node_modules` usuwa też plik stanu, więc następny setup wykona wszystkie kroki od nowa. Dane w bazie nie są przy tym kasowane, dopóki nie uruchomisz `--reseed`.
+
+### Co robi `.env`
+
+Setup tworzy `.env` z `.env.example`, jeśli go nie ma. Generuje `SESSION_SECRET`, jeśli jest pusty, krótszy niż 32 znaki albo nadal ma wartość placeholder. Istniejących poprawnych wartości nie nadpisuje.
+
+## Uruchomienie ręczne (krok po kroku)
+
+Ta ścieżka działa dokładnie tak samo jak `npm run setup`. Przydaje się, gdy chcesz zobaczyć każdy krok osobno.
+
+### 1. Zainstaluj zależności
 
 ```sh
 npm install
@@ -36,7 +75,7 @@ macOS / Linux:
 cp .env.example .env
 ```
 
-`SESSION_SECRET` w `.env.example` to tylko placeholder. Aplikacja wymaga sekretu co najmniej 32 znaki (`lib/session-token.ts`), więc wygeneruj własny (Windows i macOS/Linux, to samo polecenie):
+`SESSION_SECRET` w `.env.example` to tylko placeholder. Aplikacja wymaga sekretu co najmniej 32 znaki (`lib/session-token.ts`), więc wygeneruj własny:
 
 ```sh
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -76,10 +115,8 @@ Seed działa tylko przy `WORKSHOP_MODE="true"` i `DATABASE_URL="file:./workshop.
 ### 6. Uruchom serwer deweloperski
 
 ```sh
-npx next dev
+npm run dev
 ```
-
-Aplikacja jest dostępna pod http://localhost:3000.
 
 ## Sprawdzenie działania
 
@@ -103,9 +140,10 @@ Aplikacja jest dostępna pod http://localhost:3000.
 
 | Skrypt | Działanie |
 | --- | --- |
-| `npx next dev` | Serwer deweloperski |
+| `npm run setup` | Idempotentny setup (patrz wyżej) |
+| `npm run dev` | Serwer deweloperski |
 | `npm run build` | Build produkcyjny |
 | `npm start` | Start buildu produkcyjnego |
-| `npm run seed` | Dane startowe |
+| `npm run seed` | Dane startowe (tylko pusta baza, patrz wyżej) |
 | `npm run typecheck` | Sprawdzenie typów TypeScript |
 | `npm run lint` | ESLint |
