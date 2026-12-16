@@ -4,7 +4,7 @@
 **Utworzono:** 2026-12-16
 **Źródło kroków:** [notatki-analiza-webapp.md](notatki-analiza-webapp.md), sekcja 2
 
-Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowane · `[-]` pominięte
+Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⛔ zablokowane · ⏭️ pominięte · ❓ czeka na decyzję
 
 ---
 
@@ -20,15 +20,15 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowa
 
 | ID | Krok | Status |
 |---|---|---|
-| K1 | Zakres i warunki startowe | `[x]` |
-| K2 | Happy path (krok po kroku) | `[x]` (fakty z kodu, luki w K8) |
-| K3 | Ścieżki alternatywne i błędy | `[x]` (A-8 do potwierdzenia) |
-| K4 | Reguły biznesowe na krokach | `[ ]` |
-| K5 | Dane (zapisy, statusy) | `[ ]` |
-| K6 | Punkty porzuceń i metryki | `[ ]` |
-| K7 | Weryfikacja (aplikacja + kod) | `[ ]` |
-| K8 | Luki i pytania | `[ ]` |
-| K9 | Decyzja: szkic czy dokument końcowy | `[ ]` |
+| K1 | Zakres i warunki startowe | ✅ |
+| K2 | Happy path (krok po kroku) | ✅ (fakty z kodu, luki w K8) |
+| K3 | Ścieżki alternatywne i błędy | ✅ (A-8 do potwierdzenia) |
+| K4 | Reguły biznesowe na krokach | ⬜ |
+| K5 | Dane (zapisy, statusy) | ⬜ |
+| K6 | Punkty porzuceń i metryki | ⬜ |
+| K7 | Weryfikacja (aplikacja + kod) | ⬜ |
+| K8 | Luki i pytania | ⬜ |
+| K9 | Decyzja: szkic czy dokument końcowy | ⬜ |
 
 ### Decyzje (zatwierdzone)
 - Zakres: zatwierdzony (sekcja 1).
@@ -44,40 +44,26 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowa
 - **Otwarte:** K4-K9
 - **Następny proponowany krok:** K4 (reguły) lub doprecyzowanie A-8 i A-12
 
-## 3a. K3: lista przypadków (propozycja, bez nowych odczytów)
+## 3a. K3: przypadki A-1…A-14
 
-Źródło: pliki już przeczytane w K1-K2. Status „do sprawdzenia w kodzie” = wymaga odczytu w kolejnej rundzie.
+Statusy przypadków: ⬜ nie sprawdzony · 🔄 w toku · ✅ sprawdzony · ❓ wymaga decyzji · ⛔ zablokowany · ⏭️ poza zakresem
 
-| ID | Przypadek | Co wiem z kodu | Status |
-|---|---|---|---|
-| A-1 | Brak sesji, wejście na `/checkout` | `proxy.ts:8-16` redirect na `/login?next=…` | fakt |
-| A-2 | Pusty koszyk, wejście na delivery | `delivery/page.tsx:167-168` tylko komunikat, formularz wysyłalny | fakt (UI) / do sprawdzenia (serwer) |
-| A-3 | Błędny adres (walidacja) | błędy pod polami, `delivery/page.tsx:69-113` | fakt (UI), reguły w K4 |
-| A-4 | Wejście na payment bez danych dostawy | redirect `payment/page.tsx:45-49, 85-89` | fakt |
-| A-5 | Uszkodzone dane w `sessionStorage` | `payment/page.tsx:31-39` usuwa dane, redirect `:46-48` | fakt |
-| A-6 | Błąd płatności (`success: false`) | komunikat, dane zostają, `payment/page.tsx:105-107` | fakt |
-| A-7 | Wyjątek w `createOrder` (sieć, serwer) | komunikat ogólny `payment/page.tsx:108-109` | fakt |
-| A-8 | Timeout płatności 15 min | `/cart?timeout=1` `payment/page.tsx:57`, obsługa nieznana | otwarte (wątpliwość 3) |
-| A-9 | Odświeżenie strony płatności | timer startuje od nowa `payment/page.tsx:42` | fakt |
-| A-10 | Brak towaru (KOS-08) przy zamówieniu | wg `CLAUDE.md` krok 1 `createOrder` | do sprawdzenia w `lib/actions/checkout.ts` |
-| A-11 | Podwójne kliknięcie „Zapłać” | przycisk wyłączany przy `isSubmitting` `payment/page.tsx:272` | częściowo (fakt) |
-| A-12 | Mock płatności `always_fail` / `always_timeout` | wg `CLAUDE.md` (`PAYMENT_MOCK_MODE`) | do sprawdzenia w `lib/payment.ts` |
-| A-13 | Cudzy lub nieistniejący `orderId` na success | `success/page.tsx:12,15` → `notFound` | fakt dla braku ID, właściciel otwarty (wątpliwość 2) |
-| A-14 | Przerwanie w połowie i cofnięcie w przeglądarce | nie analizowane | do ustalenia |
-
-### 3b. Wyniki K3 (runda 2: A-1 do A-9)
-
-| ID | Wynik | Źródło |
-|---|---|---|
-| A-1 | Potwierdzone: brak sesji → redirect na login | `proxy.ts:8-16` |
-| A-2 | Potwierdzone po stronie serwera: pusty koszyk → błąd „Koszyk jest pusty.”. UI nadal pozwala wysłać formularz | `lib/actions/checkout.ts:43`, `delivery/page.tsx:167-168` |
-| A-3 | Walidacja adresu także po stronie serwera (`AddressSchema`), błędy pól zwracane do klienta. Reguły w K4 | `lib/actions/checkout.ts:32-35` |
-| A-4 | Potwierdzone: brak danych dostawy → redirect na delivery | `payment/page.tsx:45-49, 85-89` |
-| A-5 | Potwierdzone: błędne dane → usunięcie i redirect | `payment/page.tsx:31-39, 46-48` |
-| A-6 | Potwierdzone: błąd płatności zwraca `error`, koszyk i dane dostawy nie są usuwane | `lib/actions/checkout.ts:61-64`, `payment/page.tsx:105-107` |
-| A-7 | Wyjątek w akcji → ogólny komunikat. **Ryzyko:** płatność jest wykonana przed zapisem zamówienia (patrz DT-02) | `payment/page.tsx:108-109`, `checkout.ts:61-95` |
-| A-8 | **Częściowo:** `timeout` nie jest czytany w `components/` ani `app/(shop)/cart/`. Pełny wynik wyszukiwania ucięty, nie potwierdzone w całym projekcie | `payment/page.tsx:57` |
-| A-9 | Potwierdzone: timer startuje od 15 min po odświeżeniu | `payment/page.tsx:42` |
+| Status | ID | Przypadek | Wynik | Źródło |
+|---|---|---|---|---|
+| ✅ | A-1 | Brak sesji, wejście na `/checkout` | Redirect na `/login?next=…` | `proxy.ts:8-16` |
+| ✅ | A-2 | Pusty koszyk, wejście na delivery | Serwer: błąd „Koszyk jest pusty.”. UI nadal pozwala wysłać formularz | `lib/actions/checkout.ts:43`, `delivery/page.tsx:167-168` |
+| ✅ | A-3 | Błędny adres (walidacja) | Walidacja w UI i na serwerze, błędy pól wracają do klienta. Reguły w K4 | `delivery/page.tsx:69-113`, `lib/actions/checkout.ts:32-35` |
+| ✅ | A-4 | Wejście na payment bez danych dostawy | Redirect na delivery | `payment/page.tsx:45-49, 85-89` |
+| ✅ | A-5 | Uszkodzone dane w `sessionStorage` | Dane usunięte, redirect na delivery | `payment/page.tsx:31-39, 46-48` |
+| ✅ | A-6 | Błąd płatności (`success: false`) | Komunikat, koszyk i dane dostawy zostają | `lib/actions/checkout.ts:61-64`, `payment/page.tsx:105-107` |
+| ✅ | A-7 | Wyjątek w `createOrder` | Ogólny komunikat. **Ryzyko:** płatność przed zapisem zamówienia (DT-02) | `payment/page.tsx:108-109`, `lib/actions/checkout.ts:61-95` |
+| ❓ | A-8 | Timeout płatności 15 min | Brak obsługi `?timeout=1` w `components/` i `app/(shop)/cart/`. Nie potwierdzone w całym projekcie | `payment/page.tsx:57` |
+| ✅ | A-9 | Odświeżenie strony płatności | Timer startuje od 15 min | `payment/page.tsx:42` |
+| ✅ | A-10 | Brak towaru (KOS-08) przy zamówieniu | Sprawdzenie istnieje, używa `stock === 0` (DT-03). Zobaczone przy odczycie poza zatwierdzonym zakresem | `lib/actions/checkout.ts:45-52` |
+| ⬜ | A-11 | Podwójne kliknięcie „Zapłać” | Przycisk wyłączany przy `isSubmitting`, nie analizowane szerzej | `payment/page.tsx:272` |
+| ⬜ | A-12 | Mock płatności `always_fail` / `always_timeout` | Nie sprawdzone | `lib/payment.ts` (do odczytu) |
+| ✅ | A-13 | Cudzy lub nieistniejący `orderId` na success | Zamówienie szukane po `id` i `userId`, bez sesji `null`, `notFound`. Zobaczone poza zatwierdzonym zakresem (wątpliwość 2) | `lib/actions/checkout.ts:137-138`, `checkout/success/page.tsx:15` |
+| ⬜ | A-14 | Przerwanie w połowie i cofnięcie w przeglądarce | Nie analizowane | — |
 
 **Wątpliwość 2 (właściciel zamówienia): rozstrzygnięta.** `getOrderDetail` szuka po `id` i `userId` zalogowanego użytkownika, a bez sesji zwraca `null` (`lib/actions/checkout.ts:133-144`). Strona sukcesu wywołuje `notFound` (`checkout/success/page.tsx:15`).
 

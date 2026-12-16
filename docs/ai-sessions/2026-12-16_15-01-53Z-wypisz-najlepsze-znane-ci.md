@@ -3401,3 +3401,322 @@ Zmieniłem legendę, kolumnę Status w planie K1–K9 i wiersz przykładowy w ta
 Nie zmieniałem:
 - `docs/examples/sledzenie-analizy-checkout.md` nadal używa `[x]`, `[~]` i `[ ]`. Mogę go przepisać na emoji, żeby był zgodny z szablonem.
 - `references/checklisty/praktyki.md` używa zwykłych pól wyboru `- [ ]`. To listy kontrolne, nie statusy śledzenia, więc zostawiłem je bez zmian.
+
+---
+
+_**User (2026-12-16 16:06:10Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\SKILL.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+zmień też statusy w sledzenie-analizy-checkout.md na emoji
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:06:13Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/examples/sledzenie-analizy-checkout.md`
+
+```text
+1	# Śledzenie analizy: checkout (SZKIC)
+2	
+3	**Status:** szkic. Analiza nie została rozpoczęta. Plan czeka na zatwierdzenie.
+4	**Utworzono:** 2026-12-16
+5	**Źródło kroków:** [notatki-analiza-webapp.md](notatki-analiza-webapp.md), sekcja 2
+6	
+7	Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowane · `[-]` pominięte
+8	
+9	---
+10	
+11	## 1. Zakres (propozycja, do zatwierdzenia)
+12	
+13	- **Ścieżka:** zalogowany klient finalizuje zamówienie z koszyka.
+14	- **Start:** koszyk → `checkout/delivery`.
+15	- **Koniec:** `checkout/success`.
+16	- **Aktor:** zalogowany klient.
+17	- **Poza zakresem:** panel konta, zwroty, logika magazynu poza KOS-08, prawdziwa integracja płatności.
+18	
+19	## 2. Plan
+20	
+21	| ID | Krok | Status |
+22	|---|---|---|
+23	| K1 | Zakres i warunki startowe | `[x]` |
+24	| K2 | Happy path (krok po kroku) | `[x]` (fakty z kodu, luki w K8) |
+25	| K3 | Ścieżki alternatywne i błędy | `[x]` (A-8 do potwierdzenia) |
+26	| K4 | Reguły biznesowe na krokach | `[ ]` |
+27	| K5 | Dane (zapisy, statusy) | `[ ]` |
+28	| K6 | Punkty porzuceń i metryki | `[ ]` |
+29	| K7 | Weryfikacja (aplikacja + kod) | `[ ]` |
+30	| K8 | Luki i pytania | `[ ]` |
+31	| K9 | Decyzja: szkic czy dokument końcowy | `[ ]` |
+32	
+33	### Decyzje (zatwierdzone)
+34	- Zakres: zatwierdzony (sekcja 1).
+35	- Runda 1: K1-K2.
+36	- Dowody w tej rundzie: kod (`plik:linia`). Uruchamianie aplikacji nie jest zatwierdzone.
+37	- Tryb: krok po kroku, tylko zatwierdzone kroki. Po każdej rundzie propozycja kolejnych.
+38	- Podział ról: Claude proponuje, użytkownik zatwierdza lub zmienia, Claude wykonuje, użytkownik zgłasza poprawki lub cofnięcie.
+39	- Bez zmian w kodzie w ramach analizy (dług tylko zapisywany).
+40	
+41	## 3. Postęp
+42	
+43	- **Zrobione:** 3 / 9 (K1, K2, K3; A-8 i A-12 do potwierdzenia)
+44	- **Otwarte:** K4-K9
+45	- **Następny proponowany krok:** K4 (reguły) lub doprecyzowanie A-8 i A-12
+46	
+47	## 3a. K3: lista przypadków (propozycja, bez nowych odczytów)
+48	
+49	Źródło: pliki już przeczytane w K1-K2. Status „do sprawdzenia w kodzie” = wymaga odczytu w kolejnej rundzie.
+50	
+51	| ID | Przypadek | Co wiem z kodu | Status |
+52	|---|---|---|---|
+53	| A-1 | Brak sesji, wejście na `/checkout` | `proxy.ts:8-16` redirect na `/login?next=…` | fakt |
+54	| A-2 | Pusty koszyk, wejście na delivery | `delivery/page.tsx:167-168` tylko komunikat, formularz wysyłalny | fakt (UI) / do sprawdzenia (serwer) |
+55	| A-3 | Błędny adres (walidacja) | błędy pod polami, `delivery/page.tsx:69-113` | fakt (UI), reguły w K4 |
+56	| A-4 | Wejście na payment bez danych dostawy | redirect `payment/page.tsx:45-49, 85-89` | fakt |
+57	| A-5 | Uszkodzone dane w `sessionStorage` | `payment/page.tsx:31-39` usuwa dane, redirect `:46-48` | fakt |
+58	| A-6 | Błąd płatności (`success: false`) | komunikat, dane zostają, `payment/page.tsx:105-107` | fakt |
+59	| A-7 | Wyjątek w `createOrder` (sieć, serwer) | komunikat ogólny `payment/page.tsx:108-109` | fakt |
+60	| A-8 | Timeout płatności 15 min | `/cart?timeout=1` `payment/page.tsx:57`, obsługa nieznana | otwarte (wątpliwość 3) |
+61	| A-9 | Odświeżenie strony płatności | timer startuje od nowa `payment/page.tsx:42` | fakt |
+62	| A-10 | Brak towaru (KOS-08) przy zamówieniu | wg `CLAUDE.md` krok 1 `createOrder` | do sprawdzenia w `lib/actions/checkout.ts` |
+63	| A-11 | Podwójne kliknięcie „Zapłać” | przycisk wyłączany przy `isSubmitting` `payment/page.tsx:272` | częściowo (fakt) |
+64	| A-12 | Mock płatności `always_fail` / `always_timeout` | wg `CLAUDE.md` (`PAYMENT_MOCK_MODE`) | do sprawdzenia w `lib/payment.ts` |
+65	| A-13 | Cudzy lub nieistniejący `orderId` na success | `success/page.tsx:12,15` → `notFound` | fakt dla braku ID, właściciel otwarty (wątpliwość 2) |
+66	| A-14 | Przerwanie w połowie i cofnięcie w przeglądarce | nie analizowane | do ustalenia |
+67	
+68	### 3b. Wyniki K3 (runda 2: A-1 do A-9)
+69	
+70	| ID | Wynik | Źródło |
+71	|---|---|---|
+72	| A-1 | Potwierdzone: brak sesji → redirect na login | `proxy.ts:8-16` |
+73	| A-2 | Potwierdzone po stronie serwera: pusty koszyk → błąd „Koszyk jest pusty.”. UI nadal pozwala wysłać formularz | `lib/actions/checkout.ts:43`, `delivery/page.tsx:167-168` |
+74	| A-3 | Walidacja adresu także po stronie serwera (`AddressSchema`), błędy pól zwracane do klienta. Reguły w K4 | `lib/actions/checkout.ts:32-35` |
+75	| A-4 | Potwierdzone: brak danych dostawy → redirect na delivery | `payment/page.tsx:45-49, 85-89` |
+76	| A-5 | Potwierdzone: błędne dane → usunięcie i redirect | `payment/page.tsx:31-39, 46-48` |
+77	| A-6 | Potwierdzone: błąd płatności zwraca `error`, koszyk i dane dostawy nie są usuwane | `lib/actions/checkout.ts:61-64`, `payment/page.tsx:105-107` |
+78	| A-7 | Wyjątek w akcji → ogólny komunikat. **Ryzyko:** płatność jest wykonana przed zapisem zamówienia (patrz DT-02) | `payment/page.tsx:108-109`, `checkout.ts:61-95` |
+79	| A-8 | **Częściowo:** `timeout` nie jest czytany w `components/` ani `app/(shop)/cart/`. Pełny wynik wyszukiwania ucięty, nie potwierdzone w całym projekcie | `payment/page.tsx:57` |
+80	| A-9 | Potwierdzone: timer startuje od 15 min po odświeżeniu | `payment/page.tsx:42` |
+81	
+82	**Wątpliwość 2 (właściciel zamówienia): rozstrzygnięta.** `getOrderDetail` szuka po `id` i `userId` zalogowanego użytkownika, a bez sesji zwraca `null` (`lib/actions/checkout.ts:133-144`). Strona sukcesu wywołuje `notFound` (`checkout/success/page.tsx:15`).
+83	
+84	### Nowe obserwacje (K3)
+85	- **DT-02 (ryzyko):** `createOrder` obciąża płatność (`checkout.ts:61`) przed zapisem adresu i zamówienia (`checkout.ts:67-95`). Brak transakcji. Jeśli zapis się nie uda, płatność może być pobrana bez zamówienia. Do potwierdzenia w K5 i K7.
+86	- **DT-03:** sprawdzenie dostępności używa `stock === 0` (`checkout.ts:46`), a `CLAUDE.md` mówi „stock > 0”. Ujemny stan przeszedłby kontrolę. Do potwierdzenia w danych.
+87	- Koszyk jest czyszczony po zapisie zamówienia (`checkout.ts:98`), ale nie w tej samej transakcji.
+88	- Mail potwierdzający jest wysyłany bez `await` (`checkout.ts:101`). Błąd maila nie blokuje zamówienia. Do weryfikacji w K7.
+89	
+90	## 4. Zmiany, obserwacje, pytania
+91	
+92	### Log zmian
+93	- 2026-12-16: utworzono szkic pliku śledzenia i propozycję planu.
+94	- 2026-12-16: zatwierdzono zakres i rundę 1 (K1-K2), dowody z kodu.
+95	- 2026-12-16: odczyt K1-K2 (`proxy.ts`, `delivery`, `payment`, `success`, `cart`, `lib/constants/checkout.ts`), wpisane fakty i wątpliwości.
+96	- 2026-12-16: wątpliwość 1 (ceny dostawy) zapisana jako DT-01, bez zmian w kodzie.
+97	- 2026-12-16: K3 wykonane dla A-1 do A-9 (`lib/actions/checkout.ts`), wątpliwość 2 rozstrzygnięta, dodano DT-02 i DT-03. K3 zamknięte, A-8 do potwierdzenia.
+98	- 2026-12-16: wstrzymanie na prośbę użytkownika. Wznowienie: pytanie o następną rundę.
+99	
+100	### Obserwacje (fakty z kodu, K1-K2)
+101	- `proxy.ts:4,8-16,22`: `/checkout` i `/account` wymagają cookie sesji. Brak sesji → redirect na `/login?next=…`.
+102	- `components/cart/CartSummary.tsx:32`: przycisk z koszyka prowadzi do `/checkout/delivery`.
+103	- `app/(shop)/checkout/delivery/page.tsx:16-19`: ceny dostawy zdefiniowane lokalnie (1499 / 999). `lib/constants/checkout.ts:2-3` ma te same wartości, ale inne etykiety. `payment/page.tsx:13` importuje z `lib/constants`. Dwa źródła prawdy.
+104	- `delivery/page.tsx:40-47`: adres i metoda dostawy zapisywane w `sessionStorage` (`checkout_delivery`), nie na serwerze.
+105	- `delivery/page.tsx:167-168`: pusty koszyk tylko wyświetla komunikat. Formularz nadal można wysłać (brak blokady w tym pliku).
+106	- `payment/page.tsx:41-42`: timer CHK-07 (15 min) w stanie komponentu. Odświeżenie strony zaczyna odliczanie od nowa (wynika z kodu).
+107	- `payment/page.tsx:57`: po upływie czasu przekierowanie na `/cart?timeout=1`. Nic w `app/(shop)/cart/page.tsx` ani `components/cart/` nie czyta parametru `timeout` (wynik wyszukiwania poza `docs/ai-sessions/`). Do potwierdzenia.
+108	- `payment/page.tsx:45-49, 85-89`: brak danych dostawy w `sessionStorage` → redirect na `/checkout/delivery`.
+109	- `payment/page.tsx:96-100`: `createOrder` dostaje tylko `address`, `deliveryMethod`, `paymentMethod`. Dane karty i kod BLIK walidowane są tylko po stronie klienta (`payment/page.tsx:71-82`) i nie są wysyłane.
+110	- `payment/page.tsx:102-107`: sukces czyści `checkout_delivery`. Błąd pokazuje komunikat i nie czyści danych, więc ponowienie płatności jest możliwe.
+111	- `checkout/success/page.tsx:11-15`: wymagany `orderId`, pobranie przez `getOrderDetail`. Czy sprawdza właściciela, nieznane.
+112	- `checkout/success/page.tsx:22`: tekst „Potwierdzenie wysłano na Twój adres e-mail”. Wg `CLAUDE.md` maile są tylko w pamięci procesu. Do weryfikacji w K7.
+113	
+114	### Dług techniczny (zapisany, bez zmian w kodzie)
+115	- **DT-01:** ceny dostawy zdefiniowane w dwóch miejscach: `app/(shop)/checkout/delivery/page.tsx:16-19` i `lib/constants/checkout.ts:2-3`. Wartości zgodne, etykiety różne. Źródło prawdy do ustalenia przy zmianie cen.
+116	- **DT-02 (ryzyko, nie dług):** płatność przed zapisem zamówienia, bez transakcji (`lib/actions/checkout.ts:61-95`).
+117	- **DT-03:** `stock === 0` zamiast `stock > 0` (`lib/actions/checkout.ts:46`).
+118	
+119	### Otwarte pytania (nierozstrzygnięte, nie sprawdzone)
+120	1. ~~Czy `getOrderDetail` sprawdza właściciela?~~ Rozstrzygnięte: tak (`lib/actions/checkout.ts:137-138`).
+121	2. Czy `?timeout=1` jest obsługiwany w UI koszyka? Częściowo: nie w `components/` ani `app/(shop)/cart/`, do potwierdzenia w całym projekcie (A-8).
+122	3. Czy walidację adresu (`lib/validations/checkout.ts`) opisać w K2, czy w K4? (wątpliwość 4, nie rozstrzygnięta)
+123	4. Czy kolejność „płatność przed zapisem zamówienia” (DT-02) to błąd, który ma trafić do listy luk w K8? Decyzja Twoja.
+124	5. Czy `stock === 0` (DT-03) to zamierzone zachowanie, czy niedopatrzenie względem reguły KOS-08?
+125	
+126	### Decyzje
+127	- Wątpliwość 1 (ceny dostawy): zapisana jako DT-01, bez zmian w kodzie.
+128
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:06:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:06:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:06:22Z)**_
+
+Zmieniłem statusy w [docs/examples/sledzenie-analizy-checkout.md](docs/examples/sledzenie-analizy-checkout.md) na emoji zgodne z szablonem:
+
+- **Legenda:** ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⛔ zablokowane · ⏭️ pominięte · ❓ czeka na decyzję.
+- **Plan K1–K9:** K1, K2 i K3 mają ✅ (K2 i K3 z dopiskami), K4–K9 mają ⬜.
+
+Nie zmieniałem kolumny „Status” w tabelach 3a i 3b (`fakt`, `otwarte`, `Potwierdzone`). Opisują one stan ustaleń, a nie status kroku.
+
+Nadal czeka na Twoją decyzję poprawka linii 107 w sekcji „Obserwacje”. Zdanie „wynik wyszukiwania poza `docs/ai-sessions/`” jest nieprawdziwe. Poprawić je i oznaczyć ustalenie poboczne (wątpliwość 2)?
+
+---
+
+_**User (2026-12-16 16:07:46Z)**_
+
+<ide_selection>The user selected the lines 56 to 58 from c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md:
+| ID | Przypadek | Wynik | Źródło | Status |
+|---|---|---|---|---|
+| A-1 | ... | ⬜ | `plik:linia` | ⬜ |
+
+This may or may not be related to the current task.</ide_selection>
+
+kolumna statusów jako pierwsza przed ID, Krok , Uwagi
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:07:52Z)**_
+
+Zamieniam kolumnę Status na pierwszą pozycję. Dotyczy to obu tabel w szablonie: planu K1–K9 i przypadków K3.
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:07:54Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:07:54Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:07:57Z)**_
+
+Kolumna **Status** jest teraz pierwsza w obu tabelach szablonu [.claude/skills/analiza/references/szablony/sledzenie.md](.claude/skills/analiza/references/szablony/sledzenie.md):
+
+- **Plan (K1–K9):** `| Status | ID | Krok | Uwagi |`
+- **Przypadki (K3):** `| Status | ID | Przypadek | Wynik | Źródło |`
+
+Nie zmieniłem `docs/examples/sledzenie-analizy-checkout.md`, bo tam kolumna Status jest w innym miejscu. Jeśli chcesz, żeby miał ten sam układ, mogę go przestawić.
+
+---
+
+_**User (2026-12-16 16:08:25Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+czy przypadki potrzebują statusów?
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:08:31Z)**_
+
+Tak, przypadki potrzebują statusu, ale wtedy jest on innym pojęciem niż wynik.
+
+- **Status** mówi, na jakim etapie jest przypadek: czy został sprawdzony, czy czeka na decyzję, czy jest poza zakresem.
+- **Wynik** mówi, co ustalono: zachowanie, ryzyko albo brak potwierdzenia.
+
+W obecnym szablonie i w pliku checkout te dwa pojęcia się mieszają:
+- W szablonie kolumna **Wynik** ma placeholder `⬜`, czyli wygląda jak status, a nie wynik.
+- W `docs/examples/sledzenie-analizy-checkout.md` tabela 3a ma kolumnę **Status** z tekstem („fakt”, „otwarte”, „częściowo”). To opis wyniku, a nie stan przeglądu.
+
+Proponowany układ:
+
+| Status | ID | Przypadek | Wynik | Źródło |
+|---|---|---|---|---|
+| ✅ | A-1 | Brak sesji, wejście na `/checkout` | Redirect na `/login` | `proxy.ts:8-16` |
+| ❓ | A-8 | Timeout płatności 15 min | Brak obsługi `?timeout=1` w `components/` i `app/(shop)/cart/`, do potwierdzenia w całym projekcie | `payment/page.tsx:57` |
+| ⬜ | A-10 | Brak towaru (KOS-08) | Nie sprawdzone | — |
+
+Statusy przypadków:
+- ⬜ nie sprawdzony
+- 🔄 w toku
+- ✅ sprawdzony
+- ❓ wymaga decyzji
+- ⛔ zablokowany (np. brak dostępu do pliku)
+- ⏭️ poza zakresem
+
+Wynik to krótki tekst opisujący ustalenie. Źródło zawsze w formacie `plik:linia`.
+
+Chcesz, żebym zmienił szablon i tabelę 3a w pliku checkout według tego układu? Mogę też zostawić szablon bez zmian i poprawić tylko placeholder w kolumnie Wynik.
+
+---
+
+_**User (2026-12-16 16:09:49Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+Zmień szablon i tabelę w pliku checkout
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:10:04Z)**_
+
+Zmieniam szablon i tabelę przypadków w pliku checkout. W pliku scalam tabele 3a i 3b w jedną tabelę A-1…A-14 ze statusami.
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:10:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:10:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 16:10:18Z)**_
+
+Zmieniłem szablon i tabelę przypadków w pliku checkout.
+
+**Szablon** ([.claude/skills/analiza/references/szablony/sledzenie.md](.claude/skills/analiza/references/szablony/sledzenie.md)):
+- Dodałem legendę statusów przypadków.
+- W kolumnie **Wynik** placeholder to teraz krótki opis ustalenia, a nie `⬜`.
+
+**Plik checkout** ([docs/examples/sledzenie-analizy-checkout.md](docs/examples/sledzenie-analizy-checkout.md)):
+- Tabele 3a i 3b połączyłem w jedną tabelę A-1…A-14 z kolumnami `Status | ID | Przypadek | Wynik | Źródło`.
+- Status ✅ mają A-1 do A-7, A-9, A-10 i A-13. Status ❓ ma A-8. Status ⬜ mają A-11, A-12 i A-14.
+- Wszystkie wpisy zachowują źródło w formacie `plik:linia`.
+
+Dwa wpisy wymagają uwagi:
+- **A-10** (KOS-08) i **A-13** (właściciel zamówienia) zostały sprawdzone przy odczycie `lib/actions/checkout.ts`, czyli poza zatwierdzonym zakresem A-1…A-9. Oznaczyłem je to w wyniku.
+- **Linia 107** w sekcji „Obserwacje” nadal zawiera nieprawdziwe zdanie o wyszukiwaniu „poza `docs/ai-sessions/`”. Nie zmieniałem jej, bo nie dostałem zgody.

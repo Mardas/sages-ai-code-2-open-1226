@@ -18,17 +18,17 @@ Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⛔ zablokowane · �
 
 ## 2. Plan
 
-| ID | Krok | Status | Uwagi |
+| Status | ID | Krok | Uwagi |
 |---|---|---|---|
-| K1 | Zakres i warunki startowe | ⬜ | |
-| K2 | Przebieg główny | ⬜ | |
-| K3 | Ścieżki błędów | ⬜ | |
-| K4 | Reguły biznesowe | ⬜ | |
-| K5 | Dane i zapisy | ⬜ | |
-| K6 | Porzucenia i metryki | ⬜ | |
-| K7 | Weryfikacja | ⬜ | |
-| K8 | Luki i pytania | ⬜ | |
-| K9 | Wynik końcowy | ⬜ | |
+| ⬜ | K1 | Zakres i warunki startowe | |
+| ⬜ | K2 | Przebieg główny | |
+| ⬜ | K3 | Ścieżki błędów | |
+| ⬜ | K4 | Reguły biznesowe | |
+| ⬜ | K5 | Dane i zapisy | |
+| ⬜ | K6 | Porzucenia i metryki | |
+| ⬜ | K7 | Weryfikacja | |
+| ⬜ | K8 | Luki i pytania | |
+| ⬜ | K9 | Wynik końcowy | |
 
 ## 3. Decyzje (zatwierdzone przez użytkownika)
 - Data — decyzja — kto zatwierdził.
@@ -53,9 +53,12 @@ Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⛔ zablokowane · �
 - R-01 — opis — wpływ — `plik:linia`
 
 ### Przypadki (K3)
-| ID | Przypadek | Wynik | Źródło | Status |
+
+Statusy przypadków: ⬜ nie sprawdzony · 🔄 w toku · ✅ sprawdzony · ❓ wymaga decyzji · ⛔ zablokowany · ⏭️ poza zakresem
+
+| Status | ID | Przypadek | Wynik | Źródło |
 |---|---|---|---|---|
-| A-1 | ... | ⬜ | `plik:linia` | ⬜ |
+| ⬜ | A-1 | ... | krótki opis ustalenia | `plik:linia` |
 
 ## 6. Otwarte pytania
 1. ...
