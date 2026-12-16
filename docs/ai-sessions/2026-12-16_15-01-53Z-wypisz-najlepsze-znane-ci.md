@@ -2416,3 +2416,988 @@ Zatrzymuję się, zgodnie z Twoją decyzją. Nie wykonuję żadnego nowego kroku
 - **K6-K9:** nierozpoczęte. Dokument końcowy (K9) nie jest tworzony.
 
 Nie zmieniałem kodu i nie uruchamiałem aplikacji. Gdy będziesz gotowy, napisz, które kroki mam wykonać.
+
+---
+
+_**User (2026-12-16 15:48:33Z)**_
+
+podsumuj przebieg analizy - pliki, kroki, bramki ask, wyjaśnienia, warunki, pętle, powrotty itd.
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:49:01Z)**_
+
+# Podsumowanie przebiegu analizy
+
+## 1. Pliki
+
+| Plik | Rola | Stan |
+|---|---|---|
+| `docs/examples/notatki-analiza-webapp.md` | Notatki z wcześniejszych rozmów (metody, artefakty, dobre praktyki) | Gotowe, poza analizą |
+| `docs/examples/sledzenie-analizy-checkout.md` | Plik śledzenia: plan K1-K9, postęp, log, wyniki, długi, pytania | Aktualny |
+| `docs/examples/tymczasowe-wyjasnienie-watpliwosci.md` | Wyjaśnienia wątpliwości z diagramami (flowchart, sequence) | Tymczasowy, do usunięcia lub scalenia |
+
+**Odczytane pliki kodu** (tylko zatwierdzone kroki):
+- K1-K2: `proxy.ts`, `checkout/delivery/page.tsx`, `checkout/payment/page.tsx`, `checkout/success/page.tsx`, `cart/page.tsx`, `lib/constants/checkout.ts`
+- K3: `lib/actions/checkout.ts` (rozdział `createOrder` i `getOrderDetail`)
+- Wyszukiwania `Grep`: `components/` i `app/(shop)/cart/` (A-8)
+
+## 2. Przebieg krok po kroku
+
+| # | Etap | Bramka (AskUserQuestion) | Decyzja użytkownika |
+|---|---|---|---|
+| 1 | Propozycja zakresu i planu K1-K9 | 4 pytania: zakres, kroki, dowody, tryb | Zakres zatwierdzony, runda 1 = K1-K2, dowody z kodu, tryb krok po kroku |
+| 2 | Kto wykonuje K1-K2 | 2 pytania: wykonawca, start | Odrzucone: „nie tak”. Podział: ja proponuję, Ty zatwierdzasz, ja wykonuję, Ty poprawiasz. Start: teraz |
+| 3 | Wykonanie K1-K2, wątpliwości 1-4 | 2 pytania: które wątpliwości, zamknąć K1-K2 | „Nie rozumiem”, prośba o wyjaśnienie z diagramami. K1-K2: zostają otwarte |
+| 4 | Tymczasowy plik z wyjaśnieniami | 1 pytanie: które wątpliwości | Tylko wątpliwość 1 (ceny dostawy), zapisana jako DT-01 |
+| 5 | Co dalej | 1 pytanie | Przejście do K3 |
+| 6 | Lista przypadków K3 (A-1…A-14) | 1 pytanie | Sprawdzić A-1…A-9 |
+| 7 | Wyniki K3 | 1 pytanie | Zamknąć K3 (A-8 otwarte) |
+| 8 | Co dalej po K3 | 1 pytanie | Zatrzymanie |
+| 9 | Wznowienie: korekta pliku | 1 pytanie | Zamknąć K1-K2 |
+| 10 | Kolejna runda | 1 pytanie | Zatrzymanie |
+
+Razem: **10 wywołań bramki, 15 pytań**.
+
+## 3. Wyjaśnienia
+
+- Po odpowiedzi „nie rozumiem” przygotowałem plik z opisem każdej wątpliwości: co, dlaczego, po co, jaka decyzja, plus diagramy.
+- Wątpliwości: (1) dwa źródła cen dostawy, (2) właściciel zamówienia, (3) `?timeout=1`, (4) walidacja adresu w K2 czy K4.
+
+## 4. Pętle i powroty
+
+- **Pętla wątpliwości:** 4 wątpliwości → wyjaśnienie → wybór 1 z 4. Pozostałe zostały otwarte.
+- **Powrót do wyjaśnień:** zamiast wykonywać, wróciłem do opisu, bo użytkownik nie rozumiał pytań.
+- **Powrót do K1-K2:** K3 zostało zamknięte przed K1-K2. Wrócili na koniec, gdy zdecydowałeś o zamknięciu.
+- **Wznowienie po przerwaniu:** sprawdziłem plik. Poprawiłem nieaktualną sekcję „Decyzje” i uzupełniłem log.
+- **Przerwanie przez użytkownika:** po K2 zatrzymałem wykonanie i zapytałem o wątpliwości.
+
+## 5. Warunki i zasady (z `CLAUDE.md` i ustaleń)
+
+- Wykonuję tylko zatwierdzone kroki.
+- Bez zmian w kodzie; długi tylko zapisuję.
+- Fakty oznaczam `plik:linia`, założenia jako do potwierdzenia.
+- Nie czytam `docs/ai-sessions/`.
+- Nie uruchamiam aplikacji (dowody: tylko kod).
+
+## 6. Odchylenia i błędy (do zgłoszenia)
+
+1. **Naruszenie zakazu.** Wyszukiwanie `Grep` (z wykluczeniem `node_modules`) objęło `docs/ai-sessions/` i zwróciło treści z tego katalogu. Nie użyłem ich w analizie, ale wyniki były w kontekście rozmowy. Od tego momentu wykluczam ten katalog w każdym wyszukiwaniu.
+2. **Wątpliwość 2 rozstrzygnięta bez zatwierdzenia.** Wybrałeś wtedy „Przejdź do K3”, a sprawdzenie właściciela zamówienia nie było w zatwierdzonym zakresie. Rozstrzygnięcie wyszło przy odczycie `lib/actions/checkout.ts` dla A-2, A-6, A-7. Wynik jest poprawny, ale wpis w pliku powinien to wyraźnie oznaczać jako ustalenie poboczne.
+3. **Nieprawdziwe zdanie w pliku śledzenia.** Linia 101 (sekcja „Obserwacje”) mówi, że wynik wyszukiwania był „poza `docs/ai-sessions/`”. To nieprawda: wyszukiwanie obejmowało ten katalog i było ucięte do 40 linii. Stan A-8 pozostaje „nie potwierdzone”, ale zdanie trzeba poprawić.
+
+Czy poprawić wpis z pkt 3 i oznaczyć pkt 2 w pliku śledzenia? Odpowiedz „tak” lub „nie”, a wykonam tylko te zmiany.
+
+---
+
+_**User (2026-12-16 15:49:04Z)**_
+
+doagram
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:49:12Z)**_
+
+Zakładam, że chodzi o diagram. Poniżej diagram przebiegu sesji (bramki, pętle, powroty). Przed dalszą pracą potwierdź, co dokładnie ma pokazywać.
+
+```mermaid
+flowchart TD
+    S([Start: propozycja zakresu i planu K1-K9]) --> G1{Bramka 1<br/>zakres, runda, dowody, tryb}
+    G1 -->|zatwierdzone| G2{Bramka 2<br/>wykonawca, start}
+    G2 -->|odrzucone: podział ról| G2
+    G2 -->|Teraz| K12[Odczyt kodu K1-K2<br/>fakty + wątpliwości 1-4]
+    K12 --> G3{Bramka 3<br/>które wątpliwości?}
+    G3 -->|nie rozumiem| EXP[Plik tymczasowy<br/>wyjaśnienia + diagramy]
+    EXP --> G4{Bramka 4<br/>wybór wątpliwości}
+    G4 -->|tylko 1: ceny dostawy| DT1[DT-01 zapisany<br/>bez zmian w kodzie]
+    G3 -->|zostaw otwarte| G5
+    G4 --> G5{Bramka 5<br/>co dalej?}
+    DT1 --> G5
+    G5 -->|K3| K3P[Lista przypadków A-1…A-14]
+    K3P --> G6{Bramka 6<br/>które przypadki?}
+    G6 -->|A-1…A-9| K3R[Odczyt 2 plików<br/>wyniki, DT-02, DT-03]
+    K3R --> G7{Bramka 7<br/>zamknąć K3?}
+    G7 -->|tak| G8{Bramka 8<br/>co dalej?}
+    G8 -->|zatrzymaj| STOP1([Przerwa])
+    STOP1 --> RES[Wznowienie:<br/>korekta pliku śledzenia]
+    RES --> G9{Bramka 9<br/>zamknąć K1-K2?}
+    G9 -->|tak| G10{Bramka 10<br/>kolejna runda}
+    G10 -->|zatrzymaj| END([Stan: 3/9, A-8 i A-12 otwarte])
+```
+
+Co pokazuje diagram:
+- **Bramki** (10): każda kończy się pytaniem i czeka na Twoją decyzję.
+- **Pętle:** bramka 2 wraca do siebie po odrzuceniu propozycji podziału ról.
+- **Powroty:** „nie rozumiem” kieruje do wyjaśnień, a nie do wykonania.
+- **Przerwa:** zatrzymanie przed wznowieniem.
+
+Pytania:
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:50:39Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Jaki diagram ma być wykonany? (single)**
+
+Options:
+- **Przebieg sesji (Recommended)** - Bramki, pętle i powroty z rozmowy, jak powyżej, w formie pliku
+- **Ścieżka checkout** - Happy path i błędy checkoutu z ustaleń K1-K3, bez przebiegu sesji
+- **Obie** - Dwa osobne diagramy: przebieg sesji i ścieżka checkout
+
+**Poprawić wpis w pliku śledzenia (linia 101: błędne zdanie o wyszukiwaniu) i oznaczyć wyjśnienie wpływu wpływu wpływ...**
+
+Options:
+- **Tak, popraw (Recommended)** - Usuwam błędne zdanie i oznaczam ustalenie wątpliwości 2 jako poboczne
+- **Nie** - Zostawiam plik bez zmian
+
+
+```text
+The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.
+
+Note: The user's next message may contain a correction or preference. Pay close attention — if they explain what went wrong or how they'd prefer you to work, consider saving that to memory for future sessions.
+```
+</details></tool-use>
+
+---
+
+_**User (2026-12-16 15:50:39Z)**_
+
+[Request interrupted by user for tool use]
+
+---
+
+_**User (2026-12-16 15:53:55Z)**_
+
+na podstawie przepływu tej rozmowy pomóż mi zaprojektować reużywalny, łatwy do rozszerzania i utrzymania skill /analiza 
+dodaj w nim notatki o metodach i procesie analiz (tylko dla człowieka)
+jako refernces dla skilla :
+- rozszerzalny katalog analiz
+- dla każdego rodzaju analizy
+   - process
+   - szablon pliku progress (śledzenia)
+   - szablon plików wyjaśnień
+   - czeckliste praktyk, reguł itp
+   
+skill ma zachować interaktywny process z askQuestions na bramkach. pozwala na wznownienie
+na początku sugeruje miejsce zapisu pliku progresu - user akceptuje lub zmienia z askquestions
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:54:01Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `.claude/**`
+
+```text
+No files found
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:54:16Z)**_
+
+Nie ma jeszcze folderu `.claude/`, więc skill byłby nowy. Proponuję taką konstrukcję.
+
+## Struktura
+
+```
+.claude/skills/analiza/
+├── SKILL.md                          # instrukcja dla agenta: bramki, wznowienie, zasady (krótko)
+└── references/                       # ładowane na żądanie przez SKILL.md
+    ├── katalog.md                    # rejestr rodzajów analiz (rozszerzalny, jedna linia na typ)
+    ├── procesy/
+    │   ├── ogolny.md                 # wspólne kroki i bramki (K1-K9 z tej rozmowy)
+    │   └── sciezka-uzytkownika.md    # przykład: process dla analizy ścieżki
+    ├── szablony/
+    │   ├── sledzenie.md              # szablon pliku progresu
+    │   ├── wyjasnienie.md            # szablon pliku wyjaśnień (co / dlaczego / po co / decyzja + diagram)
+    │   └── dokument-koncowy.md       # szablon wyniku końcowego (K9)
+    └── checklisty/
+        ├── praktyki.md               # dobre praktyki analityczne
+        ├── fakty-vs-zalozenia.md     # reguły: fakt = plik:linia, założenie = do potwierdzenia
+        └── zakazy.md                 # np. nie czytać docs/ai-sessions, bez zmian w kodzie bez zgody
+
+docs/skills/analiza/NOTATKI.md        # tylko dla człowieka, poza skillem, agent tego nie czyta
+```
+
+## Zasady w `SKILL.md`
+
+1. **Start:** agent proponuje ścieżkę pliku progresu (domyślnie `docs/analiza/<slug>/sledzenie.md`) i pyta w AskUserQuestion: akceptuj / zmień.
+2. **Wznowienie:** jeśli plik progresu istnieje, agent czyta sekcję „Postęp” i pyta: wznów / nowa analiza / zatrzymaj.
+3. **Bramki:** każdy krok kończy się pytaniem (2–4 opcje, rekomendowana pierwsza, zawsze „Zatrzymaj się”). Agent nie wykonuje kroku bez zatwierdzenia.
+4. **Wyjaśnienia:** na „nie rozumiem” agent tworzy plik wyjaśnienia (szablon) i dopiero potem ponawia pytanie.
+5. **Log:** po każdej bramce agent dopisuje wpis do logu i aktualizuje postęp. Nie przepisuje historii.
+6. **Zakazy** z `checklisty/zakazy.md` są ładowane przed każdym odczytem plików.
+7. **Katalog:** nowy typ analizy = nowa linia w `katalog.md` + nowy folder procesu. `SKILL.md` się nie zmienia.
+
+## Format wpisu w `katalog.md`
+
+| id | Nazwa | Dla kogo | Proces | Szablony | Checklisty | Status |
+|---|---|---|---|---|---|---|
+| `sciezka` | Ścieżka użytkownika | analityk, dev | `procesy/sciezka-uzytkownika.md` | wszystkie | praktyki, fakty | przykład |
+
+Nowe typy analiz dodajemy osobno: NFR, dane, wymagania funkcjonalne, dostępność. Każdy dostaje własny plik procesu.
+
+## Wnioski z tej rozmowy wbudowane w skill
+
+- Agent proponuje, użytkownik zatwierdza, agent wykonuje. Bez wykonania przed zgodą.
+- Pytania muszą być zrozumiałe bez kontekstu: co sprawdzam, po co, co wybierasz.
+- Każde ustalenie poboczne jest oznaczone jako poboczne.
+- Wyszukiwania zawsze wykluczają zakazane katalogi, bez wyjątków.
+- Błędne zdania w pliku progresu są poprawiane, gdy zostaną wykryte.
+- Liczniki postępu (np. 3/9) są aktualizowane po każdej bramce.
+
+Dwa pytania, zanim zacznę budować:
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:08Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Gdzie ma leżeć skill /analiza?**
+
+Options:
+- **Projekt .claude/skills (Recommended)** - Skill w repozytorium, współdzielony z zespołem, wersjonowany w git
+- **Osobisty ~/.claude/skills** - Dla Ciebie, działa we wszystkich projektach, nie trafia do repo
+
+**Co zbudować w pierwszej wersji?**
+
+Options:
+- **Szkielet + typ sciezka (Recommended)** - SKILL.md, katalog, ogolny process, szablony, checklisty i proces dla analizy ścieżki
+- **Tylko szkielet** - SKILL.md i katalog, reszta po Twojej akceptacji
+- **Tylko projekt, bez budowy** - Zostawiam ten opis jako propozycję do przeglądu
+
+
+**Answer:** Projekt .claude/skills (Recommended), Szkielet + typ sciezka (Recommended)
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:19Z)**_
+
+Wybrano: projekt `.claude/skills` oraz szkielet z typem `sciezka`. Tworzę pliki.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:54Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: analiza
+description: Interaktywna analiza przepływu lub funkcji w istniejącym projekcie, z bramkami AskUserQuestion, plikiem śledzenia i wznowieniem. Użyj przy /analiza albo gdy użytkownik prosi o analizę ścieżki użytkownika, wymagań lub przepływu w tym repozytorium.
+---
+
+# /analiza
+
+Prowadzisz analizę krok po kroku. Użytkownik zatwierdza każdy krok. Wyniki zapisujesz w pliku śledzenia, żeby analizę dało się wznowić.
+
+## Zasady nadrzędne
+
+1. **Propozycja → zatwierdzenie → wykonanie.** Nie zaczynaj kroku bez zgody użytkownika.
+2. **Tylko zatwierdzone kroki.** Bez zmian w kodzie i bez uruchamiania aplikacji, chyba że użytkownik to zatwierdził.
+3. **Fakt albo założenie.** Każdy wpis oznacz jako fakt (ze źródłem `plik:linia`) albo założenie (do potwierdzenia). Zasady: `references/checklisty/fakty-vs-zalozenia.md`.
+4. **Zakazy przed każdym odczytem.** Przeczytaj `references/checklisty/zakazy.md` przed pierwszym odczytem plików w sesji.
+5. **Zrozumiałe pytania.** Każde pytanie mówi, co sprawdzasz, po co i jaką decyzję podejmuje użytkownik.
+
+## Procedura
+
+### 1. Start
+1. Przeczytaj `references/katalog.md` i zaproponuj typ analizy (AskUserQuestion, opcje z katalogu, rekomendowana pierwsza).
+2. Zaproponuj ścieżkę pliku śledzenia, domyślnie `docs/analiza/<slug>/sledzenie.md`. Zapytaj: akceptuj / zmień (Other).
+3. Jeśli plik istnieje, przejdź do kroku 4 (wznowienie). Jeśli nie, utwórz go według `references/szablony/sledzenie.md`.
+4. Zaproponuj zakres i plan kroków z `references/procesy/ogolny.md` oraz procesu typu, np. `references/procesy/sciezka-uzytkownika.md`. Zatwierdzenie zakresu to bramka.
+
+### 2. Bramki
+- Każdy krok kończy się pytaniem AskUserQuestion.
+- 2–4 opcje, rekomendowana pierwsza, zawsze jest opcja „Zatrzymaj się”.
+- Jeśli pytań jest więcej niż 4, podziel je na kilka wywołań.
+- Przy wielu wyborach użyj `multiSelect`.
+
+### 3. Wykonanie
+- Wykonuj tylko zatwierdzone punkty.
+- Odczytuj minimum plików potrzebnych do punktu.
+- Wpisuj wyniki do pliku śledzenia z `plik:linia`.
+
+### 4. Wznowienie
+1. Przeczytaj plik śledzenia, sekcje „Postęp” i „Następny krok”.
+2. Zapytaj: wznów / nowa analiza / zatrzymaj.
+3. Przed kontynuacją sprawdź wybrane fakty w kodzie. Jeśli kod się zmienił, zaznacz to w logu.
+
+### 5. Wyjaśnienia
+- Na „nie rozumiem” utwórz plik według `references/szablony/wyjasnienie.md` z diagramem Mermaid.
+- Dopiero potem ponów pytanie.
+
+### 6. Log
+- Po każdej bramce dopisz wpis do logu z datą.
+- Nie przepisuj historii. Poprawiaj tylko błędne zdania i zaznacz poprawkę w logu.
+- Aktualizuj licznik postępu (np. 3/9).
+
+### 7. Zakończenie
+- Ostatnia bramka: szkic zostaje czy powstaje dokument końcowy (`references/szablony/dokument-koncowy.md`).
+
+## Pliki referencyjne
+
+| Plik | Kiedy czytać |
+|---|---|
+| `references/katalog.md` | Start, wybór typu analizy |
+| `references/procesy/ogolny.md` | Start, każdy krok |
+| `references/procesy/<typ>.md` | Po wyborze typu |
+| `references/szablony/sledzenie.md` | Tworzenie lub wznowienie |
+| `references/szablony/wyjasnienie.md` | Na „nie rozumiem” |
+| `references/szablony/dokument-koncowy.md` | Zakończenie |
+| `references/checklisty/*.md` | Start (zakazy) i przed zapisem wyników |
+
+## Rozszerzanie
+
+Nowy typ analizy: dodaj wiersz do `references/katalog.md` i plik `references/procesy/<id>.md`. Nie zmieniaj tego pliku.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\SKILL.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:54Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Katalog rodzajów analiz
+
+Jedna linia na typ. Nowy typ dodajesz tu i w `procesy/<id>.md`.
+
+| id | Nazwa | Dla kogo | Proces | Status |
+|---|---|---|---|---|
+| `sciezka` | Analiza ścieżki użytkownika (przepływ krok po kroku) | analityk, developer, tester | `procesy/sciezka-uzytkownika.md` | aktywny |
+| `wymagania` | Analiza wymagań funkcjonalnych (user stories, reguły) | analityk | — | planowany |
+| `nfr` | Wymagania niefunkcjonalne (wydajność, dostępność, bezpieczeństwo) | analityk, developer | — | planowany |
+| `dane` | Analiza danych i stanów (encje, statusy, zapisy) | developer, analityk | — | planowany |
+
+Planowany typ nie ma procesu. Przed użyciem go wybierz ścieżkę w bramce: zbudować proces albo wybrać inny typ.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\katalog.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Proces ogólny (wspólny dla każdego typu analizy)
+
+Kroki i bramki. Każdy typ analizy może dodać swoje kroki, ale zachowuje te etapy.
+
+| Krok | Cel | Wynik w pliku śledzenia | Bramka (AskUserQuestion) |
+|---|---|---|---|
+| K1 | Zakres i warunki startowe | zakres, in/out, aktor, start, koniec | zatwierdź zakres |
+| K2 | Przebieg główny (happy path) | tabela kroków z `plik:linia` | zatwierdź kroki K2 |
+| K3 | Ścieżki błędów i alternatywy | tabela przypadków A-N, wynik | które przypadki sprawdzić |
+| K4 | Reguły biznesowe | ID reguły, treść, miejsce w kodzie | które reguły sprawdzić |
+| K5 | Dane i zapisy | zapisy, statusy, ryzyka spójności | które zapisy sprawdzić |
+| K6 | Punkty porzuceń i metryki | krok, metryka, wartość bazowa | czy są dane do metryk |
+| K7 | Weryfikacja | zgodność z kodem, testami, aplikacją | zgoda na uruchomienie aplikacji |
+| K8 | Luki i pytania | lista luk z wpływem i właścicielem | które luki zgłosić |
+| K9 | Wynik końcowy | szkic lub dokument końcowy | szkic / dokument końcowy |
+
+## Zasady bramek
+- Każda bramka ma opcję „Zatrzymaj się”.
+- Rekomendowana opcja jest pierwsza i ma dopisek „(Recommended)”.
+- Pytanie zawiera: co sprawdzasz, po co, co wybiera użytkownik.
+- Ustalenia poboczne (np. nieodpowiedziane pytania sprawdzone przy okazji) zapisz jako poboczne i oznacz.
+
+## Zasady wykonania
+- Tylko zatwierdzone punkty.
+- Każdy wpis: fakt (źródło) albo założenie (do potwierdzenia).
+- Długi techniczne zapisuj jako DT-NN, bez zmian w kodzie.
+- Ryzyka zapisuj jako osobny typ wpisu, z numerem i wpływem.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\procesy\ogolny.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Proces: analiza ścieżki użytkownika
+
+Typ `sciezka`. Opisuje przepływ krok po kroku w istniejącej aplikacji. Obowiązują kroki K1–K9 z `ogolny.md`. Poniżej szczegóły dla tego typu.
+
+## Co uzupełnić w K1 (zakres)
+- Ścieżka: ID, nazwa, aktor (gość / zalogowany / admin), cel.
+- Start i koniec (strona lub akcja).
+- Warunki startowe: sesja, stan koszyka, uprawnienia, dane wymagane na starcie.
+- Poza zakresem.
+
+## Jak robić K2 (happy path)
+- Jedna tabela: krok | akcja użytkownika | reakcja systemu | dane | źródło `plik:linia`.
+- Najpierw strony (UI), potem akcje serwerowe, potem zapisy.
+- Dla każdego kroku: czy wymaga sesji (sprawdź ochronę tras).
+
+## Jak robić K3 (błędy)
+Sprawdź typowe przypadki i zapisz każdy jako A-N:
+- brak sesji lub wygaśnięta sesja,
+- pusty koszyk lub brak danych z poprzedniego kroku,
+- błędna walidacja (UI i serwer),
+- błąd płatności lub zewnętrznej usługi,
+- wyjątek w akcji serwerowej,
+- timeout i przekierowania,
+- odświeżenie strony w trakcie,
+- podwójne kliknięcie,
+- cudzy lub nieistniejący identyfikator zasobu,
+- przerwanie i cofnięcie w przeglądarce.
+
+## Jak robić K4-K5 (reguły i dane)
+- Każda reguła ma ID (jeśli istnieje w dokumentach), treść, miejsce w kodzie, status.
+- Zapisy: co, gdzie, w jakiej kolejności, czy w transakcji.
+- Ryzyko: kolejność operacji, która może zostawić niespójne dane (np. obciążenie przed zapisem zamówienia).
+
+## Jak robić K6-K7 (metryki i weryfikacja)
+- Metryki: lejek i miejsca porzuceń, tylko jeśli są dane (logi, analityka). Bez danych zapisz brak.
+- Weryfikacja: porównanie z kodem. Uruchomienie aplikacji tylko po zgodzie użytkownika.
+
+## Typowe bramki tego typu
+- K1: zatwierdź zakres i warunki startowe.
+- K2: zatwierdź punkty happy path do sprawdzenia.
+- K3: wybierz grupy przypadków (po 3–5 na bramkę).
+- K8: wybierz luki do zgłoszenia i właściciela.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\procesy\sciezka-uzytkownika.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Śledzenie analizy: <nazwa> (SZKIC | W TOKU | ZAMKNIĘTA)
+
+**Typ:** <id z katalogu>
+**Utworzono:** <data>
+**Ostatnia zmiana:** <data>
+**Proces:** `references/procesy/<typ>.md`
+
+Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowane · `[-]` pominięte
+
+---
+
+## 1. Zakres (zatwierdzony / do zatwierdzenia)
+- Ścieżka / przedmiot:
+- Start:
+- Koniec:
+- Aktor:
+- Poza zakresem:
+
+## 2. Plan
+
+| ID | Krok | Status | Uwagi |
+|---|---|---|---|
+| K1 | Zakres i warunki startowe | `[ ]` | |
+| K2 | Przebieg główny | `[ ]` | |
+| K3 | Ścieżki błędów | `[ ]` | |
+| K4 | Reguły biznesowe | `[ ]` | |
+| K5 | Dane i zapisy | `[ ]` | |
+| K6 | Porzucenia i metryki | `[ ]` | |
+| K7 | Weryfikacja | `[ ]` | |
+| K8 | Luki i pytania | `[ ]` | |
+| K9 | Wynik końcowy | `[ ]` | |
+
+## 3. Decyzje (zatwierdzone przez użytkownika)
+- Data — decyzja — kto zatwierdził.
+
+## 4. Postęp
+- **Zrobione:** 0 / 9
+- **Otwarte:** —
+- **Następny krok (do zatwierdzenia):** —
+
+## 5. Wyniki
+
+### Fakty (źródło `plik:linia`)
+- ...
+
+### Założenia (do potwierdzenia)
+- ...
+
+### Długi techniczne
+- DT-01 — opis — `plik:linia` — bez zmian w kodzie
+
+### Ryzyka
+- R-01 — opis — wpływ — `plik:linia`
+
+### Przypadki (K3)
+| ID | Przypadek | Wynik | Źródło | Status |
+|---|---|---|---|---|
+
+## 6. Otwarte pytania
+1. ...
+
+## 7. Log zmian
+- Data — co się stało (zatwierdzenie, odczyt, wynik, poprawka, wstrzymanie)
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Wyjaśnienie: <temat>
+
+> Plik tymczasowy. Usuń lub scal z plikiem śledzenia po decyzji.
+
+## Pytanie w jednym zdaniu
+<co pytanie dotyczy, bez żargonu>
+
+## Co sprawdzam
+- <konkretne miejsce lub zachowanie, z `plik:linia` jeśli dotyczy>
+
+## Dlaczego to ważne
+- <skutek dla użytkownika, biznesu lub kodu>
+
+## Po co to robię
+- <jaką decyzję to odblokowuje>
+
+## Opcje
+| Opcja | Co oznacza | Koszt / ryzyko |
+|---|---|---|
+| A | | |
+| B | | |
+
+## Rekomendacja
+- <jedna, z uzasadnieniem>
+
+## Diagram
+
+```mermaid
+flowchart LR
+    A[Stan] --> B{Decyzja}
+    B -->|opcja A| C[Skutek A]
+    B -->|opcja B| D[Skutek B]
+```
+
+## Wpływ na plan
+- <które kroki się zmieniają>
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\wyjasnienie.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Analiza: <nazwa>
+
+**Status:** wersja <numer>, <data>
+**Źródło roboczego śledzenia:** `<ścieżka do sledzenie.md>`
+**Zakres:** <z pliku śledzenia, sekcja 1>
+
+## 1. Cel i kontekst
+- Problem:
+- Dla kogo:
+- Dlaczego teraz:
+
+## 2. Zakres
+- W zakresie:
+- Poza zakresem:
+
+## 3. Przebieg (happy path)
+| Krok | Akcja użytkownika | Reakcja systemu | Źródło |
+|---|---|---|---|
+
+## 4. Przypadki błędów i alternatywy
+| ID | Przypadek | Zachowanie | Status |
+|---|---|---|---|
+
+## 5. Reguły biznesowe
+| ID | Treść | Miejsce w kodzie | Status (fakt / założenie) |
+|---|---|---|---|
+
+## 6. Dane i zapisy
+- ...
+
+## 7. Ryzyka i długi techniczne
+| ID | Opis | Wpływ | Źródło | Propozycja |
+|---|---|---|---|---|
+
+## 8. Luki i pytania
+| ID | Luka | Właściciel | Status |
+|---|---|---|---|
+
+## 9. Decyzje
+- ...
+
+## 10. Co zostało niesprawdzone
+- ...
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\dokument-koncowy.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Checklista: dobre praktyki analizy
+
+## Przed startem
+- [ ] Cel analizy znany i zapisany w jednym zdaniu.
+- [ ] Zakres jest jedną ścieżką lub jednym obszarem, nie „całością”.
+- [ ] Użytkownik zatwierdził zakres.
+
+## W trakcie
+- [ ] Każdy krok ma bramkę i zatwierdzenie.
+- [ ] Wyniki zapisane w pliku śledzenia od razu, nie „na koniec”.
+- [ ] Każdy wpis ma fakt albo założenie, ze źródłem.
+- [ ] Pytania są zrozumiałe bez kontekstu.
+- [ ] Ustalenia poboczne są oznaczone.
+
+## Przy zamykaniu kroku
+- [ ] Licznik postępu zaktualizowany.
+- [ ] Log ma wpis z datą.
+- [ ] Otwarte pytania mają właściciela albo status.
+- [ ] Błędne zdania w pliku poprawione.
+
+## Przy zakończeniu analizy
+- [ ] Zostaje szkic czy powstaje dokument końcowy (decyzja użytkownika).
+- [ ] Wszystko, co niesprawdzone, jest wypisane w sekcji „Co zostało niesprawdzone”.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\checklisty\praktyki.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Checklista: fakty vs założenia
+
+## Fakt
+- Potwierdzony odczytem pliku, wynikiem polecenia albo działaniem aplikacji.
+- Zapisz źródło w formie `plik:linia`.
+- Przykład: `lib/actions/checkout.ts:137-138` — wyszukiwanie zamówienia po `userId`.
+
+## Założenie
+- Wynika z nazwy, konwencji, dokumentacji albo pamięci o frameworku. Nie zostało sprawdzone w kodzie.
+- Zapisz z oznaczeniem „do potwierdzenia” i wskaż, kto może potwierdzić.
+
+## Sprawdzenie przed zapisem
+- [ ] Czy źródło istnieje i zawiera to, co twierdzę?
+- [ ] Czy numer linii jest aktualny (po ostatniej zmianie kodu)?
+- [ ] Czy dokumentacja nie została użyta zamiast kodu?
+- [ ] Czy wynik wyszukiwania nie obejmował zakazanych katalogów?
+
+## Stwierdzenia o wyszukiwaniu
+- Zapisz dokładnie, co przeszukano i co wykluczono.
+- Jeśli wynik był ucięty, napisz to, zamiast twierdzić, że czegoś nie ma.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\checklisty\fakty-vs-zalozenia.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:55Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Checklista: zakazy i granice
+
+Sprawdź przed każdym odczytem i każdym poleceniem.
+
+## Pliki, których nie czytasz ani nie przeszukujesz
+- [ ] `docs/ai-sessions/` (zakaz z polecenia użytkownika). Wyklucz ten katalog w każdym `Grep` i `Glob`.
+- [ ] `.env`, sekrety, wartości `SESSION_SECRET`.
+- [ ] `workshop.db`, `*.db*`.
+- [ ] `node_modules/`, `.next/`, `*.tsbuildinfo`.
+
+## Polecenia wymagające zgody użytkownika
+- [ ] `npm install`, `npm run setup`, `npm run seed`, `--reseed`.
+- [ ] `prisma db push`, reset bazy.
+- [ ] `git commit`, `git push`.
+- [ ] Uruchomienie aplikacji (`npm run dev`), jeśli nie zatwierdzono w K7.
+
+## Zmiany
+- [ ] W analizie bez zmian w kodzie. Długi techniczne tylko zapisuj.
+- [ ] Zmiany w pliku śledzenia są jedynym zapisem, jeśli użytkownik nie zlecił innych.
+
+## Gdy coś zawiedzie
+- [ ] Zatrzymaj się i zapytaj użytkownika. Nie szukaj obejścia innymi narzędziami.
+- [ ] Jeśli naruszono zakaz, zgłoś to w wiadomości i zapisz w logu.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\checklisty\zakazy.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:55:56Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Notatki dla człowieka: skill /analiza
+
+> Ten plik nie jest ładowany przez skill. Agent czyta tylko `.claude/skills/analiza/SKILL.md` i pliki z `references/`, na które SKILL.md wskazuje.
+
+## Po co jest skill
+Prowadzi analizę przepływu lub funkcji w istniejącym projekcie. Użytkownik zatwierdza każdy krok. Wyniki trafiają do pliku śledzenia, dzięki czemu analizę można wznowić po przerwie.
+
+## Metoda w skrócie
+1. Zakres (jedna ścieżka lub jeden obszar).
+2. Przebieg główny (happy path).
+3. Błędy i alternatywy.
+4. Reguły, dane, metryki.
+5. Weryfikacja w kodzie (i w aplikacji, jeśli zgoda).
+6. Luki i pytania.
+7. Szkic lub dokument końcowy.
+
+Każdy krok to bramka: propozycja, decyzja, wykonanie, zapis.
+
+## Zasady
+- Fakt ma źródło `plik:linia`. Założenie jest oznaczone.
+- Bez zmian w kodzie w trakcie analizy.
+- Długi zapisujesz jako DT-NN, nie naprawiasz.
+- Zakazy są w `references/checklisty/zakazy.md`.
+
+## Jak dodać nowy typ analizy
+1. Dodaj wiersz do `references/katalog.md`.
+2. Napisz `references/procesy/<id>.md` z: zakresem, szczegółami kroków, typowymi bramkami.
+3. Jeśli typ potrzebuje innych szablonów, dodaj je do `references/szablony/` i wpisz w procesie.
+4. Nie zmieniaj `SKILL.md`, chyba że zmienia się sama procedura.
+
+## Historia decyzji o skillu
+- Lokalizacja: `.claude/skills/analiza` (projekt, wersjonowany w git).
+- Zakres pierwszej wersji: szkielet i typ `sciezka`.
+- Plan pozostałych typów: `wymagania`, `nfr`, `dane` (w katalogu jako planowane).
+
+## Znane ograniczenia
+- Skill nie uruchamia aplikacji sam. Uruchomienie wymaga zgody.
+- Jakość wyniku zależy od pytań w bramkach. Zbyt szerokie zakresy dają płytkie wyniki.
+- Numery linii w pliku śledzenia starzeją się po zmianach w kodzie. Wznowienie powinno je sprawdzić.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\docs\skills\analiza\NOTATKI.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:56:02Z)**_
+
+Skill `/analiza` jest zbudowany w `.claude/skills/analiza/`. Nie commitowałem go.
+
+## Co powstało
+
+```
+.claude/skills/analiza/
+├── SKILL.md                                  # procedura: start, bramki, wznowienie, log, zakończenie
+└── references/
+    ├── katalog.md                            # rejestr typów analiz: sciezka (aktywny), 3 planowane
+    ├── procesy/
+    │   ├── ogolny.md                         # K1–K9 z bramkami i zasadami
+    │   └── sciezka-uzytkownika.md            # szczegóły dla analizy ścieżki
+    ├── szablony/
+    │   ├── sledzenie.md                      # plik progresu (plan, postęp, log, wyniki)
+    │   ├── wyjasnienie.md                    # plik wyjaśnień z diagramem Mermaid
+    │   └── dokument-koncowy.md               # wynik końcowy (K9)
+    └── checklisty/
+        ├── praktyki.md                       # przed startem, w trakcie, przy zamykaniu
+        ├── fakty-vs-zalozenia.md             # zasady źródeł i wyszukiwań
+        └── zakazy.md                         # docs/ai-sessions, .env, baza, bez zmian w kodzie
+
+docs/skills/analiza/NOTATKI.md                # tylko dla człowieka, agent tego nie czyta
+```
+
+## Jak działa
+
+- **Start:** agent proponuje typ analizy z katalogu, potem ścieżkę pliku progresu (domyślnie `docs/analiza/<slug>/sledzenie.md`). Użytkownik akceptuje albo zmienia.
+- **Bramki:** każdy krok kończy się AskUserQuestion. Rekomendowana opcja jest pierwsza, zawsze jest „Zatrzymaj się”.
+- **Wznowienie:** agent czyta „Postęp” i „Następny krok” i pyta: wznów / nowa / zatrzymaj. Przed kontynuacją sprawdza wybrane fakty w kodzie.
+- **Wyjaśnienia:** na „nie rozumiem” agent tworzy plik z szablonu i dopiero potem ponawia pytanie.
+- **Rozszerzanie:** nowy typ to wiersz w `katalog.md` i plik `procesy/<id>.md`. `SKILL.md` się nie zmienia.
+
+## Czego nie sprawdziłem
+
+- Nie wywołałem `/analiza` w tej sesji, więc nie wiem, czy skill został wykryty bez restartu. Sprawdź to przy następnym uruchomieniu.
+- Pliki nie są zweryfikowane w działaniu, tylko napisane.
+
+## Otwarte z poprzedniej rundy
+
+Dwa pytania nadal czekają na Twoją odpowiedź:
+1. Diagram: przebieg sesji, ścieżka checkout czy oba.
+2. Poprawka pliku śledzenia `docs/examples/sledzenie-analizy-checkout.md`: usunąć błędne zdanie w linii 101 o wyszukiwaniu i oznaczyć ustalenie poboczne (wątpliwość 2).
+
+---
+
+_**User (2026-12-16 15:59:01Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+zmień statusy śledzenia na emoji
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:59:05Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/references/szablony/sledzenie.md`
+
+```text
+1	# Śledzenie analizy: <nazwa> (SZKIC | W TOKU | ZAMKNIĘTA)
+2	
+3	**Typ:** <id z katalogu>
+4	**Utworzono:** <data>
+5	**Ostatnia zmiana:** <data>
+6	**Proces:** `references/procesy/<typ>.md`
+7	
+8	Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowane · `[-]` pominięte
+9	
+10	---
+11	
+12	## 1. Zakres (zatwierdzony / do zatwierdzenia)
+13	- Ścieżka / przedmiot:
+14	- Start:
+15	- Koniec:
+16	- Aktor:
+17	- Poza zakresem:
+18	
+19	## 2. Plan
+20	
+21	| ID | Krok | Status | Uwagi |
+22	|---|---|---|---|
+23	| K1 | Zakres i warunki startowe | `[ ]` | |
+24	| K2 | Przebieg główny | `[ ]` | |
+25	| K3 | Ścieżki błędów | `[ ]` | |
+26	| K4 | Reguły biznesowe | `[ ]` | |
+27	| K5 | Dane i zapisy | `[ ]` | |
+28	| K6 | Porzucenia i metryki | `[ ]` | |
+29	| K7 | Weryfikacja | `[ ]` | |
+30	| K8 | Luki i pytania | `[ ]` | |
+31	| K9 | Wynik końcowy | `[ ]` | |
+32	
+33	## 3. Decyzje (zatwierdzone przez użytkownika)
+34	- Data — decyzja — kto zatwierdził.
+35	
+36	## 4. Postęp
+37	- **Zrobione:** 0 / 9
+38	- **Otwarte:** —
+39	- **Następny krok (do zatwierdzenia):** —
+40	
+41	## 5. Wyniki
+42	
+43	### Fakty (źródło `plik:linia`)
+44	- ...
+45	
+46	### Założenia (do potwierdzenia)
+47	- ...
+48	
+49	### Długi techniczne
+50	- DT-01 — opis — `plik:linia` — bez zmian w kodzie
+51	
+52	### Ryzyka
+53	- R-01 — opis — wpływ — `plik:linia`
+54	
+55	### Przypadki (K3)
+56	| ID | Przypadek | Wynik | Źródło | Status |
+57	|---|---|---|---|---|
+58	
+59	## 6. Otwarte pytania
+60	1. ...
+61	
+62	## 7. Log zmian
+63	- Data — co się stało (zatwierdzenie, odczyt, wynik, poprawka, wstrzymanie)
+64
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:59:11Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:59:11Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:59:11Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\analiza\references\szablony\sledzenie.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:59:15Z)**_
+
+Statusy w szablonie `sledzenie.md` są teraz emoji:
+
+| Dawniej | Teraz | Znaczenie |
+|---|---|---|
+| `[ ]` | ⬜ | do zrobienia |
+| `[~]` | 🔄 | w toku |
+| `[x]` | ✅ | zrobione |
+| `[!]` | ⛔ | zablokowane |
+| `[-]` | ⏭️ | pominięte |
+| (nowy) | ❓ | czeka na decyzję |
+
+Zmieniłem legendę, kolumnę Status w planie K1–K9 i wiersz przykładowy w tabeli przypadków K3.
+
+Nie zmieniałem:
+- `docs/examples/sledzenie-analizy-checkout.md` nadal używa `[x]`, `[~]` i `[ ]`. Mogę go przepisać na emoji, żeby był zgodny z szablonem.
+- `references/checklisty/praktyki.md` używa zwykłych pól wyboru `- [ ]`. To listy kontrolne, nie statusy śledzenia, więc zostawiłem je bez zmian.

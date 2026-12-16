@@ -1,0 +1,64 @@
+# Śledzenie analizy: <nazwa> (SZKIC | W TOKU | ZAMKNIĘTA)
+
+**Typ:** <id z katalogu>
+**Utworzono:** <data>
+**Ostatnia zmiana:** <data>
+**Proces:** `references/procesy/<typ>.md`
+
+Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⛔ zablokowane · ⏭️ pominięte · ❓ czeka na decyzję
+
+---
+
+## 1. Zakres (zatwierdzony / do zatwierdzenia)
+- Ścieżka / przedmiot:
+- Start:
+- Koniec:
+- Aktor:
+- Poza zakresem:
+
+## 2. Plan
+
+| ID | Krok | Status | Uwagi |
+|---|---|---|---|
+| K1 | Zakres i warunki startowe | ⬜ | |
+| K2 | Przebieg główny | ⬜ | |
+| K3 | Ścieżki błędów | ⬜ | |
+| K4 | Reguły biznesowe | ⬜ | |
+| K5 | Dane i zapisy | ⬜ | |
+| K6 | Porzucenia i metryki | ⬜ | |
+| K7 | Weryfikacja | ⬜ | |
+| K8 | Luki i pytania | ⬜ | |
+| K9 | Wynik końcowy | ⬜ | |
+
+## 3. Decyzje (zatwierdzone przez użytkownika)
+- Data — decyzja — kto zatwierdził.
+
+## 4. Postęp
+- **Zrobione:** 0 / 9
+- **Otwarte:** —
+- **Następny krok (do zatwierdzenia):** —
+
+## 5. Wyniki
+
+### Fakty (źródło `plik:linia`)
+- ...
+
+### Założenia (do potwierdzenia)
+- ...
+
+### Długi techniczne
+- DT-01 — opis — `plik:linia` — bez zmian w kodzie
+
+### Ryzyka
+- R-01 — opis — wpływ — `plik:linia`
+
+### Przypadki (K3)
+| ID | Przypadek | Wynik | Źródło | Status |
+|---|---|---|---|---|
+| A-1 | ... | ⬜ | `plik:linia` | ⬜ |
+
+## 6. Otwarte pytania
+1. ...
+
+## 7. Log zmian
+- Data — co się stało (zatwierdzenie, odczyt, wynik, poprawka, wstrzymanie)
