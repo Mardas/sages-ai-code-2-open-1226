@@ -9,6 +9,21 @@ v24.15.0
 11.12.1
 git version 2.40.1.windows.1
 
+```
+winget install -e --id Microsoft.VisualStudioCode --accept-source-agreements --accept-package-agreements 
+winget install -e --id OpenJS.NodeJS --accept-source-agreements --accept-package-agreements 
+winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements 
+  
+irm https://claude.ai/install.ps1 | iex
+  
+code --version;  
+node --version;  
+npm --version; 
+
+git --version; 
+claude --version
+```
+
 # VsCode
 Ctrl Shift + P 
 
