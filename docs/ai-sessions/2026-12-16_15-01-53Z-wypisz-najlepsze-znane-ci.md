@@ -2,7 +2,7 @@
 
 # 2026-12-16 15:01:53Z
 
-<!-- Claude Code Session 35ab14cf-6034-4ee3-b67b-c5c72eaf6815 (2026-12-16 15:01:53Z) -->
+<!-- Claude Code Session e9f14c94-ba64-4ac2-9e10-3fdb12761a61 (2026-12-16 15:01:53Z) -->
 
 _**User (2026-12-16 15:01:53Z)**_
 
@@ -583,3 +583,1836 @@ Zawierają:
 4. Punkt startowy dla ShopEasy z regułami `REG-03`, `BR-05`, `KOS-08` (z `CLAUDE.md`) oraz listą założeń do potwierdzenia.
 
 Plik ma nazwę `notatki-analiza-webapp.md`, żeby nie nadpisać istniejących `szablon-analizy-wymagan.md` i `checklista-analizy-wymagan.md`. Nie otwierałem ich, więc nie wiem, czy zawierają podobne treści. Jeśli chcesz scalić notatki z jednym z nich, napisz który.
+
+---
+
+_**User (2026-12-16 15:13:15Z)**_
+
+jak zgodnie z dobrymi praktkami powinna wyglądać analiza przepływu na istniejącym projekcie dla wybranej konkretnej ścieżki użytkownika?
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:21:55Z)**_
+
+# Analiza przepływu ścieżki użytkownika w istniejącym projekcie
+
+To ogólna metoda, a przykład oparty tylko na `CLAUDE.md`. Nie weryfikowałem jeszcze kodu.
+
+## Zasada
+
+Analiza przepływu opisuje **to, co system faktycznie robi** na wybranej ścieżce, a potem porównuje to z tym, czego oczekuje użytkownik i biznes. Na istniejącym projekcie punkt wyjścia to kod i działanie aplikacji, nie dokumentacja projektowa.
+
+Pytania kontrolne:
+1. Jaki cel ma użytkownik na tej ścieżce i jak mierzymy jego sukces?
+2. Gdzie i dlaczego użytkownik może odpaść?
+3. Co system robi na każdym kroku, także w ścieżkach błędów?
+
+## Kroki
+
+1. **Zakres.** Jedna ścieżka z jasnym start i koniec, np. „zalogowany klient kupuje produkt z koszyka”. Zapisz, co jest poza zakresem.
+2. **Aktorzy i warunki wstępne.** Gość czy zalogowany, stan koszyka, uprawnienia, dane wymagane na starcie.
+3. **Mapa happy path.** Krok po kroku: ekran, akcja użytkownika, reakcja systemu, zapis danych.
+4. **Ścieżki alternatywne i błędy.** Walidacja, brak towaru, błąd płatności, timeout, przerwanie w połowie, powrót przeglądarką.
+5. **Reguły biznesowe na krokach.** Każda reguła z ID, miejscem w kodzie i warunkiem, przy którym działa.
+6. **Dane.** Co jest zapisywane, gdzie i w jakim stanie (np. zamówienie, historia statusów).
+7. **Punkty odpadnięcia i metryki.** Gdzie mierzyć porzucenia i jakie są wartości bazowe, jeśli istnieją.
+8. **Weryfikacja.** Porównanie mapy z działającą aplikacją (ręcznie lub nagranie) i z kodem.
+9. **Luki i pytania.** Sprzeczności, brakujące reguły, niejasne zachowania, z właścicielem i statusem.
+
+## Źródła dowodów (w kolejności wiarygodności)
+
+| Źródło | Co daje |
+|---|---|
+| Działająca aplikacja (przejście ścieżki) | Realne zachowanie, komunikaty, czasy |
+| Kod (akcje, walidacje, schemat danych) | Reguły i zapisy, z `plik:linia` |
+| Testy (jeśli są) | Oczekiwane zachowanie |
+| Logi, analityka | Częstość i miejsca porzuceń |
+| Dokumentacja i rozmowy z ludźmi | Intencje, do potwierdzenia |
+
+Każdy wpis w analizie oznaczaj jako **fakt** (ze wskazaniem źródła) albo **założenie** (do potwierdzenia).
+
+## Format artefaktu
+
+```
+Ścieżka:        ID, nazwa, aktor, cel
+Warunki start:  ...
+Happy path:     krok | akcja użytkownika | reakcja systemu | dane | źródło
+Alternatywy:    krok | warunek | zachowanie | źródło
+Reguły:         ID | treść | miejsce | status (fakt / założenie)
+Porzucenia:     krok | metryka | wartość bazowa
+Luki:           opis | wpływ | właściciel | status
+```
+
+Diagram (BPMN lub prosty flowchart) jest dobrym uzupełnieniem, ale tabela z tymi kolumnami już wystarcza do decyzji.
+
+## Typowe błędy
+
+- Opisywanie tylko happy path.
+- Mieszanie faktów z intencjami bez oznaczenia.
+- Analiza wyłącznie z dokumentacji, bez sprawdzenia w działającym systemie.
+- Zbyt szeroki zakres („cała sprzedaż”) zamiast jednej ścieżki.
+- Brak daty i wersji analizy przy zmianach w kodzie.
+
+## Przykład: checkout w ShopEasy (z `CLAUDE.md`)
+
+Zakres: zalogowany użytkownik finalizuje zamówienie z koszyka.
+
+Fakty z `CLAUDE.md`:
+- Kroki interfejsu: `checkout/delivery` → `checkout/payment` → `checkout/success`.
+- Akcja `createOrder` (`lib/actions/checkout.ts`) wykonuje po kolei: walidację adresu i koszyka, sprawdzenie `stock > 0` (KOS-08), koszt dostawy z `lib/constants/checkout.ts`, płatność mockowaną w `lib/payment.ts`, zapis adresu, zamówienia z migawką produktów, historii statusów, czyszczenie koszyka i wysyłkę maila.
+- Tryby płatności: `normal`, `always_fail`, `always_timeout` (`PAYMENT_MOCK_MODE`).
+- Ochrona trasy: `/checkout` wymaga cookie sesji (`proxy.ts`).
+
+Założenia do potwierdzenia:
+- Co użytkownik widzi przy `always_timeout` i czy może ponowić płatność.
+- Czy po błędzie płatności koszyk pozostaje nietknięty.
+- Czy gość trafia na logowanie przed `checkout/delivery`.
+- Czy komunikaty błędów są zgodne z wymaganiami (po polsku, zgodnie z zasadami projektu).
+
+Dla tej ścieżki mogę sprawdzić kod i zweryfikować każde założenie z `plik:linia`, a potem wypełnić powyższy format. Czy zrobić to teraz?
+
+---
+
+_**User (2026-12-16 15:25:02Z)**_
+
+<browser_instruction># Claude in Chrome browser automation
+
+You have access to browser automation tools (mcp__claude-in-chrome__*) for interacting with web pages in Chrome. Follow these guidelines for effective browser automation.
+
+## Loading deferred tools
+
+If the mcp__claude-in-chrome__* tools are deferred (must be loaded via ToolSearch before use), load every tool you expect to need in ONE ToolSearch call — the select query accepts a comma-separated list — never one call per tool. Start with the core set:
+
+ToolSearch with query "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp"
+
+Add task-specific tools to the same call when the task obviously needs them: read_console_messages / read_network_requests for debugging, form_input for forms, gif_creator for recordings, javascript_tool for page scripting.
+
+## GIF recording
+
+When performing multi-step browser interactions that the user may want to review or share, use mcp__claude-in-chrome__gif_creator to record them.
+
+You must ALWAYS:
+* Capture extra frames before and after taking actions to ensure smooth playback
+* Name the file meaningfully to help the user identify it later (e.g., "login_process.gif")
+
+## Console log debugging
+
+You can use mcp__claude-in-chrome__read_console_messages to read console output. Console output may be verbose. If you are looking for specific log entries, use the 'pattern' parameter with a regex-compatible pattern. This filters results efficiently and avoids overwhelming output. For example, use pattern: "[MyApp]" to filter for application-specific logs rather than reading all console output.
+
+## Alerts and dialogs
+
+IMPORTANT: Do not trigger JavaScript alerts, confirms, prompts, or browser modal dialogs through your actions. These browser dialogs block all further browser events and will prevent the extension from receiving any subsequent commands. Instead, when possible, use console.log for debugging and then use the mcp__claude-in-chrome__read_console_messages tool to read those log messages. If a page has dialog-triggering elements:
+1. Avoid clicking buttons or links that may trigger alerts (e.g., "Delete" buttons with confirmation dialogs)
+2. If you must interact with such elements, warn the user first that this may interrupt the session
+3. Use mcp__claude-in-chrome__javascript_tool to check for and dismiss any existing dialogs before proceeding
+
+If you accidentally trigger a dialog and lose responsiveness, inform the user they need to manually dismiss it in the browser.
+
+## Avoid rabbit holes and loops
+
+When using browser automation tools, stay focused on the specific task. If you encounter any of the following, stop and ask the user for guidance:
+- Unexpected complexity or tangential browser exploration
+- Browser tool calls failing or returning errors after 2-3 attempts
+- No response from the browser extension
+- Page elements not responding to clicks or input
+- Pages not loading or timing out
+- Unable to complete the browser task despite multiple approaches
+
+Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first.
+
+## Tab context and session startup
+
+IMPORTANT: At the start of each browser automation session, call mcp__claude-in-chrome__tabs_context_mcp first to see which tabs you can use, not every tab the user has open.
+
+Never reuse tab IDs from a previous/other session. Follow these guidelines:
+1. Only reuse an existing tab if the user explicitly asks to work with it
+2. Otherwise, create a new tab with mcp__claude-in-chrome__tabs_create_mcp
+3. If a tool returns an error indicating the tab doesn't exist or is invalid, call tabs_context_mcp to get fresh tab IDs
+4. When a tab is closed by the user or a navigation error occurs, call tabs_context_mcp to see what tabs are available</browser_instruction>
+
+jakie kroki ma taka anliza oraz jakie sekcje ma dokument
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:25:08Z)**_
+
+# Kroki analizy przepływu
+
+1. **Zakres:** jedna ścieżka z jasnym początkiem i końcem, z listą tego, co poza zakresem.
+2. **Aktorzy i warunki wstępne:** gość lub zalogowany, stan koszyka, uprawnienia, wymagane dane.
+3. **Happy path:** krok po kroku, czyli akcja użytkownika, reakcja systemu i zapisywane dane.
+4. **Ścieżki alternatywne i błędy:** walidacja, brak towaru, błąd płatności, timeout, przerwanie, cofnięcie w przeglądarce.
+5. **Reguły biznesowe na krokach:** każda z ID, miejscem w kodzie i warunkiem działania.
+6. **Dane:** co zapisywane, gdzie i w jakim stanie.
+7. **Punkty odpadnięcia i metryki:** gdzie mierzyć porzucenia i jakie są wartości bazowe.
+8. **Weryfikacja:** porównanie mapy z działającą aplikacją i z kodem.
+9. **Luki i pytania:** sprzeczności, brakujące reguły, niejasne zachowania, z właścicielem i statusem.
+
+# Sekcje dokumentu
+
+| Sekcja | Zawartość | Krok |
+|---|---|---|
+| **Ścieżka** | ID, nazwa, aktor, cel | 1 |
+| **Zakres** | w zakresie / poza zakresem | 1 |
+| **Warunki startowe** | stan sesji, koszyka, uprawnienia | 2 |
+| **Happy path** | krok, akcja użytkownika, reakcja systemu, dane, źródło | 3 |
+| **Alternatywy i błędy** | krok, warunek, zachowanie, źródło | 4 |
+| **Reguły biznesowe** | ID, treść, miejsce w kodzie, status (fakt / założenie) | 5 |
+| **Dane** | zapisy, encje, statusy | 6 |
+| **Porzucenia i metryki** | krok, metryka, wartość bazowa | 7 |
+| **Weryfikacja** | sposób sprawdzenia, wynik, data | 8 |
+| **Luki i pytania** | opis, wpływ, właściciel, status | 9 |
+
+Każdy wpis oznaczam jako **fakt** (ze źródłem `plik:linia`) albo **założenie** (do potwierdzenia). Diagram przepływu jest opcjonalnym uzupełnieniem tabeli.
+
+---
+
+_**User (2026-12-16 15:25:25Z)**_
+
+stwórz plik śledzenia analizy, jako szkic, zapisz w nim plan i na bieżąco podczas naszej wspólnej interaktywnej analizy oznaczaj progress realizacji tego planu, oraz zmiany, obserwacje, otwarte pytania. na koniec zapytaj czy na tej podstawie wytworzyć lub zaktualizować końcowy dokument analizy, czy zatrzymać się na szkicu.
+
+Nie zaczynaj sam analizy. zaproponuj zakres i kroki z ww. dobrych praktyk. ja zatwierdzam, robisz tylko te kroki, aktualizaujesz plik śledzenia i proponujesz kolejne kroki. pytaj mnie interaktywnie z narzędziem askUserQuestions (multi + sugerowana + zakończ + other ..)
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:25:39Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Śledzenie analizy: checkout (SZKIC)
+
+**Status:** szkic. Analiza nie została rozpoczęta. Plan czeka na zatwierdzenie.
+**Utworzono:** 2026-12-16
+**Źródło kroków:** [notatki-analiza-webapp.md](notatki-analiza-webapp.md), sekcja 2
+
+Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · `[!]` zablokowane · `[-]` pominięte
+
+---
+
+## 1. Zakres (propozycja, do zatwierdzenia)
+
+- **Ścieżka:** zalogowany klient finalizuje zamówienie z koszyka.
+- **Start:** koszyk → `checkout/delivery`.
+- **Koniec:** `checkout/success`.
+- **Aktor:** zalogowany klient.
+- **Poza zakresem:** panel konta, zwroty, logika magazynu poza KOS-08, prawdziwa integracja płatności.
+
+## 2. Plan
+
+| ID | Krok | Status |
+|---|---|---|
+| K1 | Zakres i warunki startowe | `[ ]` |
+| K2 | Happy path (krok po kroku) | `[ ]` |
+| K3 | Ścieżki alternatywne i błędy | `[ ]` |
+| K4 | Reguły biznesowe na krokach | `[ ]` |
+| K5 | Dane (zapisy, statusy) | `[ ]` |
+| K6 | Punkty porzuceń i metryki | `[ ]` |
+| K7 | Weryfikacja (aplikacja + kod) | `[ ]` |
+| K8 | Luki i pytania | `[ ]` |
+| K9 | Decyzja: szkic czy dokument końcowy | `[ ]` |
+
+## 3. Postęp
+
+- **Zrobione:** 0 / 9
+- **Aktualny krok:** brak (czekam na zatwierdzenie zakresu i kroków)
+
+## 4. Zmiany, obserwacje, pytania
+
+### Log zmian
+- 2026-12-16: utworzono szkic pliku śledzenia i propozycję planu.
+
+### Obserwacje
+- Brak.
+
+### Otwarte pytania
+- Brak. Pytania pojawią się w trakcie analizy.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:29:43Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Czy zatwierdzasz zakres ścieżki: zalogowany klient finalizuje zamówienie z koszyka (koszyk → checkout/delivery → checkout/success)?**
+
+Options:
+- **Zatwierdzam (Recommended)** - Zakres zgodnie z propozycją w pliku śledzenia
+- **Zmieniam zakres** - Napiszesz w Other, jaką ścieżkę analizować
+
+**Które kroki planu realizujemy w pierwszej rundzie?** _(select multiple)_
+
+Options:
+- **K1-K2 (Recommended)** - Zakres, warunki startowe i happy path
+- **K3-K4** - Ścieżki błędów i reguły biznesowe
+- **K5-K6** - Dane, statusy, porzucenia i metryki
+- **K7-K8** - Weryfikacja w aplikacji i kodzie oraz luki
+
+**Jakie źródła dowodów mogę użyć?** _(select multiple)_
+
+Options:
+- **Kod (Recommended)** - Odczyt plików z odniesieniem plik:linia
+- **Działająca aplikacja** - Przejście ścieżki w przeglądarce (wymaga Twojej zgody na uruchomienie)
+- **Testy** - Odczyt istniejących testów, jeśli są
+- **Logi i analityka** - Tylko jeśli masz do nich dostęp
+
+**Jak prowadzić analizę?**
+
+Options:
+- **Krok po kroku (Recommended)** - Każdy krok czeka na Twoje zatwierdzenie
+- **Kilka kroków naraz** - Wykonuję zatwierdzoną paczkę kroków, potem pytam
+
+
+**Answer:** Zatwierdzam (Recommended), K1-K2 (Recommended), Kod (Recommended), użyj AskUserQuestions z propozucją dalszuch kroków/zakresu, akceptuje, albo zmieniam, ASk czy robisz kroki ty czy ja i wykonaj tylko te, a potem prpoonuj kolejne (postęp do pliku)". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:29:52Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:40Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Kto wykonuje K1-K2 (zakres, warunki startowe, happy path)?**
+
+Options:
+- **Ja, z kodu (Recommended)** - Czytam pliki, zapisuję fakty z plik:linia i zakładania, aktualizuję plik śledzenia
+- **Ty, a ja spisuję** - Opisujesz zachowanie z aplikacji lub wiedzy, ja przenoszę do tabeli i oznaczam jako fakt lub założenie
+- **Razem, po kawałku** - Robię fragment z kodu, Ty weryfikujesz i decydujesz o następnym
+
+**Kiedy zacząć K1-K2?**
+
+Options:
+- **Teraz (Recommended)** - Zaczynam K1 od razu po Twojej odpowiedzi na pytanie o wykonawcę
+- **Po Twoim sygnale** - Czekam, aż napiszesz, że można zacząć
+
+
+**Answer:** jednak nie tak. ty prpoonujez, ja zatwierdzam/zmieniam, ty wykonujesz a ja dodaje poprawki.zmieniam lub każe się cofnąć i wybrac inne kroki, Teraz (Recommended)". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:43Z)**_
+
+Zgodnie z Twoją odpowiedzią: zatwierdzony zakres i runda K1-K2 z kodu, start teraz. Czytam tylko pliki potrzebne do K1-K2.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:45Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `app/(shop)/{checkout,cart}/**/*.tsx`
+
+```text
+app\(shop)\cart\page.tsx
+app\(shop)\checkout\success\page.tsx
+app\(shop)\checkout\delivery\page.tsx
+app\(shop)\checkout\payment\page.tsx
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:46Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `{proxy.ts,lib/actions/checkout.ts,lib/actions/cart.ts,hooks/useCart.ts,lib/session.ts}`
+
+```text
+lib\actions\cart.ts
+lib\actions\checkout.ts
+lib\session.ts
+proxy.ts
+hooks\useCart.ts
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:47Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./proxy.ts`
+
+```text
+1	import { NextRequest, NextResponse } from 'next/server'
+2	import { decodeSession, SESSION_COOKIE } from '@/lib/session-token'
+3	
+4	const PROTECTED_PREFIXES = ['/account', '/checkout']
+5	
+6	export function proxy(req: NextRequest) {
+7	  const { pathname } = req.nextUrl
+8	  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
+9	  if (!isProtected) return NextResponse.next()
+10	
+11	  const session = decodeSession(req.cookies.get(SESSION_COOKIE)?.value)
+12	  if (!session) {
+13	    return NextResponse.redirect(
+14	      new URL(`/login?next=${encodeURIComponent(pathname)}`, req.url)
+15	    )
+16	  }
+17	
+18	  return NextResponse.next()
+19	}
+20	
+21	export const config = {
+22	  matcher: ['/account/:path*', '/checkout/:path*'],
+23	}
+24
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:47Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./app/(shop)/checkout/delivery/page.tsx`
+
+```text
+1	'use client'
+2	
+3	import { useState } from 'react'
+4	import { useRouter } from 'next/navigation'
+5	import { useForm } from 'react-hook-form'
+6	import { zodResolver } from '@hookform/resolvers/zod'
+7	import { AddressSchema, type AddressInput } from '@/lib/validations/checkout'
+8	import { useCart } from '@/hooks/useCart'
+9	import { Button } from '@/components/ui/button'
+10	import { Input } from '@/components/ui/input'
+11	import { Label } from '@/components/ui/label'
+12	import type { z } from 'zod'
+13	
+14	type DeliveryMethod = 'COURIER' | 'PARCEL_LOCKER'
+15	
+16	const DELIVERY_OPTIONS = [
+17	  { id: 'COURIER' as DeliveryMethod, label: 'Kurier DHL', sublabel: '1–2 dni robocze', price: 1499 },
+18	  { id: 'PARCEL_LOCKER' as DeliveryMethod, label: 'Paczkomat InPost', sublabel: '2–3 dni robocze', price: 999 },
+19	]
+20	
+21	function formatPrice(grosze: number) {
+22	  return (grosze / 100).toLocaleString('pl-PL', { style: 'currency', currency: 'PLN' })
+23	}
+24	
+25	export default function DeliveryPage() {
+26	  const router = useRouter()
+27	  const { items, total, count, formatPrice: cartFormatPrice } = useCart()
+28	  const [selectedDelivery, setSelectedDelivery] = useState<DeliveryMethod>('COURIER')
+29	
+30	  const {
+31	    register,
+32	    handleSubmit,
+33	    formState: { errors },
+34	  } = useForm<z.input<typeof AddressSchema>, unknown, AddressInput>({
+35	    resolver: zodResolver(AddressSchema),
+36	    defaultValues: { country: 'PL' },
+37	  })
+38	
+39	  function onSubmit(data: AddressInput) {
+40	    sessionStorage.setItem(
+41	      'checkout_delivery',
+42	      JSON.stringify({
+43	        address: data,
+44	        deliveryMethod: selectedDelivery,
+45	      })
+46	    )
+47	    router.push('/checkout/payment')
+48	  }
+49	
+50	  const deliveryCost = DELIVERY_OPTIONS.find((o) => o.id === selectedDelivery)!.price
+51	  const orderTotal = total + deliveryCost
+52	
+53	  return (
+54	    <div className="max-w-6xl mx-auto px-4 py-8">
+55	      <h1 className="text-2xl font-bold mb-8">Dostawa i adres</h1>
+56	
+57	      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+58	        {/* Form column */}
+59	        <div className="lg:col-span-2">
+60	          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+61	            {/* Address section */}
+62	            <div className="bg-white border rounded-xl p-6 space-y-4">
+63	              <h2 className="font-semibold text-lg">Adres dostawy</h2>
+64	
+65	              <div className="grid grid-cols-2 gap-4">
+66	                <div className="space-y-1">
+67	                  <Label htmlFor="firstName">Imię</Label>
+68	                  <Input id="firstName" {...register('firstName')} placeholder="Jan" />
+69	                  {errors.firstName && (
+70	                    <p className="text-red-500 text-sm">{errors.firstName.message}</p>
+71	                  )}
+72	                </div>
+73	                <div className="space-y-1">
+74	                  <Label htmlFor="lastName">Nazwisko</Label>
+75	                  <Input id="lastName" {...register('lastName')} placeholder="Kowalski" />
+76	                  {errors.lastName && (
+77	                    <p className="text-red-500 text-sm">{errors.lastName.message}</p>
+78	                  )}
+79	                </div>
+80	              </div>
+81	
+82	              <div className="space-y-1">
+83	                <Label htmlFor="street">Ulica i numer</Label>
+84	                <Input id="street" {...register('street')} placeholder="ul. Kwiatowa 12/5" />
+85	                {errors.street && (
+86	                  <p className="text-red-500 text-sm">{errors.street.message}</p>
+87	                )}
+88	              </div>
+89	
+90	              <div className="grid grid-cols-2 gap-4">
+91	                <div className="space-y-1">
+92	                  <Label htmlFor="postalCode">Kod pocztowy</Label>
+93	                  <Input id="postalCode" {...register('postalCode')} placeholder="00-001" />
+94	                  {errors.postalCode && (
+95	                    <p className="text-red-500 text-sm">{errors.postalCode.message}</p>
+96	                  )}
+97	                </div>
+98	                <div className="space-y-1">
+99	                  <Label htmlFor="city">Miasto</Label>
+100	                  <Input id="city" {...register('city')} placeholder="Warszawa" />
+101	                  {errors.city && (
+102	                    <p className="text-red-500 text-sm">{errors.city.message}</p>
+103	                  )}
+104	                </div>
+105	              </div>
+106	
+107	              <div className="space-y-1">
+108	                <Label htmlFor="phone">Telefon</Label>
+109	                <Input id="phone" {...register('phone')} placeholder="+48 600 000 000" />
+110	                {errors.phone && (
+111	                  <p className="text-red-500 text-sm">{errors.phone.message}</p>
+112	                )}
+113	              </div>
+114	
+115	              <input type="hidden" {...register('country')} />
+116	            </div>
+117	
+118	            {/* Delivery method section */}
+119	            <div className="bg-white border rounded-xl p-6 space-y-3">
+120	              <h2 className="font-semibold text-lg">Metoda dostawy</h2>
+121	              <div className="space-y-3">
+122	                {DELIVERY_OPTIONS.map((option) => (
+123	                  <button
+124	                    key={option.id}
+125	                    type="button"
+126	                    onClick={() => setSelectedDelivery(option.id)}
+127	                    className={`w-full flex items-center justify-between p-4 rounded-lg border-2 transition-colors text-left ${
+128	                      selectedDelivery === option.id
+129	                        ? 'border-blue-600 bg-blue-50'
+130	                        : 'border-gray-200 hover:border-gray-300'
+131	                    }`}
+132	                  >
+133	                    <div className="flex items-center gap-3">
+134	                      <div
+135	                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+136	                          selectedDelivery === option.id ? 'border-blue-600' : 'border-gray-400'
+137	                        }`}
+138	                      >
+139	                        {selectedDelivery === option.id && (
+140	                          <div className="w-2 h-2 rounded-full bg-blue-600" />
+141	                        )}
+142	                      </div>
+143	                      <div>
+144	                        <p className="font-medium">{option.label}</p>
+145	                        <p className="text-sm text-gray-500">{option.sublabel}</p>
+146	                      </div>
+147	                    </div>
+148	                    <span className="font-semibold">{formatPrice(option.price)}</span>
+149	                  </button>
+150	                ))}
+151	              </div>
+152	            </div>
+153	
+154	            <Button type="submit" className="w-full" size="lg">
+155	              Przejdź do płatności
+156	            </Button>
+157	          </form>
+158	        </div>
+159	
+160	        {/* Cart summary column */}
+161	        <div className="lg:col-span-1">
+162	          <div className="bg-white border rounded-xl p-6 sticky top-4">
+163	            <h2 className="font-semibold text-lg mb-4">
+164	              Podsumowanie koszyka ({count} {count === 1 ? 'produkt' : 'produkty'})
+165	            </h2>
+166	
+167	            {items.length === 0 ? (
+168	              <p className="text-gray-500 text-sm">Koszyk jest pusty</p>
+169	            ) : (
+170	              <div className="space-y-3">
+171	                {items.map((item) => (
+172	                  <div key={item.productId} className="flex justify-between text-sm">
+173	                    <span className="text-gray-700">
+174	                      {item.name} × {item.quantity}
+175	                    </span>
+176	                    <span className="font-medium">{cartFormatPrice(item.price * item.quantity)}</span>
+177	                  </div>
+178	                ))}
+179	              </div>
+180	            )}
+181	
+182	            <div className="border-t mt-4 pt-4 space-y-2 text-sm">
+183	              <div className="flex justify-between text-gray-600">
+184	                <span>Produkty</span>
+185	                <span>{cartFormatPrice(total)}</span>
+186	              </div>
+187	              <div className="flex justify-between text-gray-600">
+188	                <span>Dostawa</span>
+189	                <span>{formatPrice(deliveryCost)}</span>
+190	              </div>
+191	              <div className="flex justify-between font-bold text-base pt-2 border-t">
+192	                <span>Razem</span>
+193	                <span>{formatPrice(orderTotal)}</span>
+194	              </div>
+195	            </div>
+196	          </div>
+197	        </div>
+198	      </div>
+199	    </div>
+200	  )
+201	}
+202
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./app/(shop)/checkout/payment/page.tsx`
+
+```text
+1	'use client'
+2	
+3	import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
+4	import { useRouter } from 'next/navigation'
+5	import { useForm } from 'react-hook-form'
+6	import { zodResolver } from '@hookform/resolvers/zod'
+7	import { CardPaymentSchema, BlikSchema, type CardPaymentInput, type BlikInput } from '@/lib/validations/checkout'
+8	import { createOrder } from '@/lib/actions/checkout'
+9	import { useCart } from '@/hooks/useCart'
+10	import { Button } from '@/components/ui/button'
+11	import { Input } from '@/components/ui/input'
+12	import { Label } from '@/components/ui/label'
+13	import { DELIVERY_OPTIONS, type DeliveryMethod } from '@/lib/constants/checkout'
+14	
+15	type PaymentTab = 'CARD' | 'BLIK'
+16	
+17	function subscribeDelivery(listener: () => void) {
+18	  window.addEventListener('storage', listener)
+19	  return () => window.removeEventListener('storage', listener)
+20	}
+21	function getDeliverySnapshot() { return sessionStorage.getItem('checkout_delivery') }
+22	function getServerDeliverySnapshot(): undefined { return undefined }
+23	
+24	export default function PaymentPage() {
+25	  const router = useRouter()
+26	  const { items, total, formatPrice } = useCart()
+27	
+28	  const [selectedTab, setSelectedTab] = useState<PaymentTab>('CARD')
+29	  const [isSubmitting, setIsSubmitting] = useState(false)
+30	  const [paymentError, setPaymentError] = useState<string | null>(null)
+31	  const deliveryRaw = useSyncExternalStore(subscribeDelivery, getDeliverySnapshot, getServerDeliverySnapshot)
+32	  const deliveryMethod = useMemo<DeliveryMethod | null>(() => {
+33	    if (!deliveryRaw) return null
+34	    try {
+35	      const stored = JSON.parse(deliveryRaw)
+36	      return DELIVERY_OPTIONS.some((option) => option.id === stored.deliveryMethod) ? stored.deliveryMethod : null
+37	    } catch { return null }
+38	  }, [deliveryRaw])
+39	  const deliveryCost = DELIVERY_OPTIONS.find((option) => option.id === deliveryMethod)?.cost ?? 0
+40	
+41	  // CHK-07: 15-minute countdown timer
+42	  const [timeLeft, setTimeLeft] = useState(15 * 60)
+43	
+44	  useEffect(() => {
+45	    if (deliveryRaw === undefined) return
+46	    if (!deliveryMethod) {
+47	      sessionStorage.removeItem('checkout_delivery')
+48	      router.replace('/checkout/delivery')
+49	    }
+50	  }, [deliveryRaw, deliveryMethod, router])
+51	
+52	  useEffect(() => {
+53	    const interval = setInterval(() => {
+54	      setTimeLeft((prev) => {
+55	        if (prev <= 1) {
+56	          clearInterval(interval)
+57	          router.push('/cart?timeout=1')
+58	          return 0
+59	        }
+60	        return prev - 1
+61	      })
+62	    }, 1000)
+63	    return () => clearInterval(interval)
+64	  }, [router])
+65	
+66	  const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0')
+67	  const seconds = (timeLeft % 60).toString().padStart(2, '0')
+68	  const isUrgent = timeLeft < 2 * 60
+69	
+70	  // Card form
+71	  const {
+72	    register: registerCard,
+73	    handleSubmit: handleSubmitCard,
+74	    formState: { errors: cardErrors },
+75	  } = useForm<CardPaymentInput>({ resolver: zodResolver(CardPaymentSchema) })
+76	
+77	  // BLIK form
+78	  const {
+79	    register: registerBlik,
+80	    handleSubmit: handleSubmitBlik,
+81	    formState: { errors: blikErrors },
+82	  } = useForm<BlikInput>({ resolver: zodResolver(BlikSchema) })
+83	
+84	  async function submitPayment() {
+85	    const deliveryRaw = sessionStorage.getItem('checkout_delivery')
+86	    if (!deliveryRaw) {
+87	      router.replace('/checkout/delivery')
+88	      return
+89	    }
+90	    const delivery = JSON.parse(deliveryRaw)
+91	
+92	    setIsSubmitting(true)
+93	    setPaymentError(null)
+94	
+95	    try {
+96	      const result = await createOrder({
+97	        address: delivery.address,
+98	        deliveryMethod: delivery.deliveryMethod,
+99	        paymentMethod: selectedTab,
+100	      })
+101	
+102	      if (result.success) {
+103	        sessionStorage.removeItem('checkout_delivery')
+104	        router.push(`/checkout/success?orderId=${result.orderId}`)
+105	      } else {
+106	        setPaymentError(result.error || 'Błąd płatności')
+107	      }
+108	    } catch {
+109	      setPaymentError('Wystąpił nieoczekiwany błąd. Spróbuj ponownie.')
+110	    } finally {
+111	      setIsSubmitting(false)
+112	    }
+113	  }
+114	
+115	  return (
+116	    <div className="max-w-6xl mx-auto px-4 py-8">
+117	      {/* Countdown timer */}
+118	      <div
+119	        className={`flex items-center gap-2 mb-6 px-4 py-3 rounded-lg font-semibold text-lg ${
+120	          isUrgent ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+121	        }`}
+122	      >
+123	        <span>⏱</span>
+124	        <span>
+125	          Czas na płatność:{' '}
+126	          <span className="font-mono text-xl">
+127	            {minutes}:{seconds}
+128	          </span>
+129	        </span>
+130	      </div>
+131	
+132	      <h1 className="text-2xl font-bold mb-8">Płatność</h1>
+133	
+134	      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+135	        {/* Payment column */}
+136	        <div className="lg:col-span-2 space-y-6">
+137	          {/* Tab switcher */}
+138	          <div className="bg-white border rounded-xl p-6">
+139	            <h2 className="font-semibold text-lg mb-4">Metoda płatności</h2>
+140	
+141	            <div className="flex gap-2 mb-6">
+142	              <button
+143	                type="button"
+144	                onClick={() => setSelectedTab('CARD')}
+145	                className={`flex-1 py-2 px-4 rounded-lg border-2 font-medium transition-colors ${
+146	                  selectedTab === 'CARD'
+147	                    ? 'border-blue-600 bg-blue-50 text-blue-700'
+148	                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
+149	                }`}
+150	              >
+151	                Karta płatnicza
+152	              </button>
+153	              <button
+154	                type="button"
+155	                onClick={() => setSelectedTab('BLIK')}
+156	                className={`flex-1 py-2 px-4 rounded-lg border-2 font-medium transition-colors ${
+157	                  selectedTab === 'BLIK'
+158	                    ? 'border-blue-600 bg-blue-50 text-blue-700'
+159	                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
+160	                }`}
+161	              >
+162	                BLIK
+163	              </button>
+164	            </div>
+165	
+166	            {/* CARD form */}
+167	            {selectedTab === 'CARD' && (
+168	              <form
+169	                id="card-form"
+170	                onSubmit={handleSubmitCard(submitPayment)}
+171	                className="space-y-4"
+172	              >
+173	                <div className="space-y-1">
+174	                  <Label htmlFor="cardName">Imię i nazwisko na karcie</Label>
+175	                  <Input
+176	                    id="cardName"
+177	                    {...registerCard('name')}
+178	                    placeholder="Jan Kowalski"
+179	                    autoComplete="cc-name"
+180	                  />
+181	                  {cardErrors.name && (
+182	                    <p className="text-red-500 text-sm">{cardErrors.name.message}</p>
+183	                  )}
+184	                </div>
+185	                <div className="space-y-1">
+186	                  <Label htmlFor="cardNumber">Numer karty</Label>
+187	                  <Input
+188	                    id="cardNumber"
+189	                    {...registerCard('cardNumber')}
+190	                    placeholder="1234567890123456"
+191	                    autoComplete="cc-number"
+192	                    maxLength={16}
+193	                  />
+194	                  {cardErrors.cardNumber && (
+195	                    <p className="text-red-500 text-sm">{cardErrors.cardNumber.message}</p>
+196	                  )}
+197	                </div>
+198	                <div className="grid grid-cols-2 gap-4">
+199	                  <div className="space-y-1">
+200	                    <Label htmlFor="cardExpiry">Data ważności</Label>
+201	                    <Input
+202	                      id="cardExpiry"
+203	                      {...registerCard('expiry')}
+204	                      placeholder="MM/YY"
+205	                      autoComplete="cc-exp"
+206	                      maxLength={5}
+207	                    />
+208	                    {cardErrors.expiry && (
+209	                      <p className="text-red-500 text-sm">{cardErrors.expiry.message}</p>
+210	                    )}
+211	                  </div>
+212	                  <div className="space-y-1">
+213	                    <Label htmlFor="cardCvv">CVV</Label>
+214	                    <Input
+215	                      id="cardCvv"
+216	                      {...registerCard('cvv')}
+217	                      placeholder="123"
+218	                      autoComplete="cc-csc"
+219	                      maxLength={4}
+220	                      type="password"
+221	                    />
+222	                    {cardErrors.cvv && (
+223	                      <p className="text-red-500 text-sm">{cardErrors.cvv.message}</p>
+224	                    )}
+225	                  </div>
+226	                </div>
+227	              </form>
+228	            )}
+229	
+230	            {/* BLIK form */}
+231	            {selectedTab === 'BLIK' && (
+232	              <form
+233	                id="blik-form"
+234	                onSubmit={handleSubmitBlik(submitPayment)}
+235	                className="space-y-4"
+236	              >
+237	                <div className="space-y-1">
+238	                  <Label htmlFor="blikCode">Kod BLIK</Label>
+239	                  <Input
+240	                    id="blikCode"
+241	                    {...registerBlik('code')}
+242	                    placeholder="123456"
+243	                    maxLength={6}
+244	                    inputMode="numeric"
+245	                    className="text-2xl tracking-widest text-center font-mono"
+246	                  />
+247	                  {blikErrors.code && (
+248	                    <p className="text-red-500 text-sm">{blikErrors.code.message}</p>
+249	                  )}
+250	                  <p className="text-gray-500 text-sm">
+251	                    Wygeneruj kod w aplikacji mobilnej swojego banku.
+252	                  </p>
+253	                </div>
+254	              </form>
+255	            )}
+256	          </div>
+257	
+258	          {/* Error message */}
+259	          {paymentError && (
+260	            <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
+261	              <p className="font-medium">Błąd płatności</p>
+262	              <p className="text-sm">{paymentError}</p>
+263	            </div>
+264	          )}
+265	
+266	          {/* Submit button */}
+267	          <Button
+268	            type="submit"
+269	            form={selectedTab === 'CARD' ? 'card-form' : 'blik-form'}
+270	            className="w-full"
+271	            size="lg"
+272	            disabled={isSubmitting}
+273	          >
+274	            {isSubmitting ? 'Przetwarzanie...' : 'Zapłać'}
+275	          </Button>
+276	        </div>
+277	
+278	        {/* Cart summary column */}
+279	        <div className="lg:col-span-1">
+280	          <div className="bg-white border rounded-xl p-6 sticky top-4">
+281	            <h2 className="font-semibold text-lg mb-4">Twoje zamówienie</h2>
+282	
+283	            {items.length === 0 ? (
+284	              <p className="text-gray-500 text-sm">Koszyk jest pusty</p>
+285	            ) : (
+286	              <div className="space-y-3">
+287	                {items.map((item) => (
+288	                  <div key={item.productId} className="flex justify-between text-sm">
+289	                    <span className="text-gray-700">
+290	                      {item.name} × {item.quantity}
+291	                    </span>
+292	                    <span className="font-medium">{formatPrice(item.price * item.quantity)}</span>
+293	                  </div>
+294	                ))}
+295	              </div>
+296	            )}
+297	
+298	            <div className="border-t mt-4 pt-4 flex justify-between font-bold">
+299	              <span>Razem</span>
+300	              <span>{formatPrice(total + deliveryCost)}</span>
+301	            </div>
+302	
+303	            <p className="text-xs text-gray-500 mt-3">
+304	              * Cena zawiera dostawę.
+305	            </p>
+306	          </div>
+307	        </div>
+308	      </div>
+309	    </div>
+310	  )
+311	}
+312
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./app/(shop)/checkout/success/page.tsx`
+
+```text
+1	import { getOrderDetail } from '@/lib/actions/checkout'
+2	import { formatPrice } from '@/lib/products'
+3	import Link from 'next/link'
+4	import { notFound } from 'next/navigation'
+5	
+6	export default async function CheckoutSuccessPage({
+7	  searchParams,
+8	}: {
+9	  searchParams: Promise<{ orderId?: string }>
+10	}) {
+11	  const { orderId } = await searchParams
+12	  if (!orderId) notFound()
+13	
+14	  const order = await getOrderDetail(orderId)
+15	  if (!order) notFound()
+16	
+17	  return (
+18	    <div className="max-w-2xl mx-auto px-4 py-12 text-center">
+19	      <div className="text-6xl mb-4">✅</div>
+20	      <h1 className="text-3xl font-bold mb-2">Zamówienie złożone!</h1>
+21	      <p className="text-gray-600 mb-8">
+22	        Dziękujemy za zakup. Potwierdzenie wysłano na Twój adres e-mail.
+23	      </p>
+24	
+25	      <div className="bg-gray-50 rounded-xl p-6 text-left mb-8">
+26	        <h2 className="font-semibold mb-4">
+27	          Szczegóły zamówienia #{order.id.slice(-8).toUpperCase()}
+28	        </h2>
+29	        <div className="space-y-2">
+30	          {order.items.map((item) => (
+31	            <div key={item.id} className="flex justify-between text-sm">
+32	              <span>
+33	                {item.productName} × {item.quantity}
+34	              </span>
+35	              <span>{formatPrice(item.price * item.quantity)}</span>
+36	            </div>
+37	          ))}
+38	          <div className="flex justify-between text-sm text-gray-500">
+39	            <span>Dostawa</span>
+40	            <span>{formatPrice(order.deliveryCost)}</span>
+41	          </div>
+42	        </div>
+43	        <div className="border-t mt-4 pt-4 flex justify-between font-bold">
+44	          <span>Razem</span>
+45	          <span>{formatPrice(order.total)}</span>
+46	        </div>
+47	      </div>
+48	
+49	      <div className="flex gap-4 justify-center">
+50	        <Link
+51	          href="/products"
+52	          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+53	        >
+54	          Wróć do sklepu
+55	        </Link>
+56	        <Link
+57	          href="/account/orders"
+58	          className="px-6 py-3 border rounded-lg hover:bg-gray-100"
+59	        >
+60	          Moje zamówienia
+61	        </Link>
+62	      </div>
+63	    </div>
+64	  )
+65	}
+66
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./app/(shop)/cart/page.tsx`
+
+```text
+1	'use client'
+2	
+3	import { useEffect } from 'react'
+4	import Link from 'next/link'
+5	import { useCart } from '@/hooks/useCart'
+6	import { useCartStore } from '@/store/cart'
+7	import { CartItem } from '@/components/cart/CartItem'
+8	import { CartSummary } from '@/components/cart/CartSummary'
+9	import { buttonVariants } from '@/components/ui/button'
+10	
+11	export default function CartPage() {
+12	  const { items, total, count, loading, error, removeItem, updateQty, formatPrice } = useCart()
+13	
+14	  // Rehydrate Zustand persist store on client mount
+15	  useEffect(() => {
+16	    useCartStore.persist.rehydrate()
+17	  }, [])
+18	
+19	  if (loading) {
+20	    return (
+21	      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+22	        <p className="text-gray-500">Ładowanie koszyka...</p>
+23	      </div>
+24	    )
+25	  }
+26	
+27	  if (items.length === 0) {
+28	    return (
+29	      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+30	        <h1 className="text-2xl font-bold mb-4">Twój koszyk jest pusty</h1>
+31	        <p className="text-gray-500 mb-8">Dodaj produkty do koszyka, aby kontynuować zakupy.</p>
+32	        <Link href="/products" className={buttonVariants()}>
+33	          Przeglądaj produkty
+34	        </Link>
+35	      </div>
+36	    )
+37	  }
+38	
+39	  return (
+40	    <div className="max-w-4xl mx-auto px-4 py-8">
+41	      <h1 className="text-3xl font-bold mb-8">Koszyk ({count} szt.)</h1>
+42	      {error && (
+43	        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+44	          {error}
+45	        </div>
+46	      )}
+47	      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+48	        {/* Cart items */}
+49	        <div className="lg:col-span-2 space-y-4">
+50	          {items.map((item) => (
+51	            <CartItem
+52	              key={item.productId}
+53	              item={item}
+54	              onRemove={removeItem}
+55	              onUpdateQty={updateQty}
+56	              formatPrice={formatPrice}
+57	            />
+58	          ))}
+59	        </div>
+60	        {/* Summary */}
+61	        <div>
+62	          <CartSummary total={total} count={count} formatPrice={formatPrice} />
+63	        </div>
+64	      </div>
+65	    </div>
+66	  )
+67	}
+68
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:58Z)**_
+
+Przeczytałem pliki K1-K2. Zanim zapiszę ustalenia, sprawdzę trzy rzeczy: skąd pochodzi ceny dostawy, czy `?timeout=1` jest obsłużone i czy z koszyka prowadzi link do checkoutu.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:59Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./` pattern `checkout/delivery|timeout|DELIVERY_OPTIONS`
+
+```text
+CLAUDE.md:69:3. Płatność mockowana w `lib/payment.ts` (tryb `PAYMENT_MOCK_MODE`: `normal` | `always_fail` | `always_timeout`).
+app\(shop)\checkout\delivery\page.tsx:16:const DELIVERY_OPTIONS = [
+app\(shop)\checkout\delivery\page.tsx:50:  const deliveryCost = DELIVERY_OPTIONS.find((o) => o.id === selectedDelivery)!.price
+app\(shop)\checkout\delivery\page.tsx:122:                {DELIVERY_OPTIONS.map((option) => (
+app\(shop)\checkout\payment\page.tsx:13:import { DELIVERY_OPTIONS, type DeliveryMethod } from '@/lib/constants/checkout'
+app\(shop)\checkout\payment\page.tsx:36:      return DELIVERY_OPTIONS.some((option) => option.id === stored.deliveryMethod) ? stored.deliveryMethod : null
+app\(shop)\checkout\payment\page.tsx:39:  const deliveryCost = DELIVERY_OPTIONS.find((option) => option.id === deliveryMethod)?.cost ?? 0
+app\(shop)\checkout\payment\page.tsx:48:      router.replace('/checkout/delivery')
+app\(shop)\checkout\payment\page.tsx:57:          router.push('/cart?timeout=1')
+app\(shop)\checkout\payment\page.tsx:87:      router.replace('/checkout/delivery')
+components\cart\CartSummary.tsx:32:      <Link href="/checkout/delivery" className={buttonVariants({ className: 'w-full justify-center' })}>
+docs\ai-sessions\2026-12-16_13-26-34Z-pokaz-krok-po-kroku.md:1048:app/(shop)/checkout/delivery
+docs\ai-sessions\2026-12-16_13-26-34Z-pokaz-krok-po-kroku.md:1049:app/(shop)/checkout/delivery/page.tsx
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:78:app/(shop)/checkout/delivery/page.tsx
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:979:11	import { DELIVERY_OPTIONS } from '@/lib/constants/checkout'
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:1022:54	  const deliveryOption = DELIVERY_OPTIONS.find((o) => o.id === params.deliveryMethod)
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:1139:15	  if (mode === 'always_timeout') {
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:1597:37	export type PaymentMockMode = 'normal' | 'always_fail' | 'always_timeout'
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:2294:3. Płatność mockowana w `lib/payment.ts` (tryb `PAYMENT_MOCK_MODE`: `normal` | `always_fail` | `always_timeout`).
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:2512:69	3. Płatność mockowana w `lib/payment.ts` (tryb `PAYMENT_MOCK_MODE`: `normal` | `always_fail` | `always_timeout`).
+docs\ai-sessions\2026-12-16_14-34-37Z-jakie-wyjatki-problemy-b.md:2752:69	3. Płatność mockowana w `lib/payment.ts` (tryb `PAYMENT_MOCK_MODE`: `normal` | `always_fail` | `always_timeout`).
+docs\ai-sessions\2026-12-16_14-34-37Z.md:78:app/(shop)/checkout/delivery/page.tsx
+docs\ai-sessions\2026-12-16_14-34-37Z.md:979:11	import { DELIVERY_OPTIONS } from '@/lib/constants/checkout'
+docs\ai-sessions\2026-12-16_14-34-37Z.md:1022:54	  const deliveryOption = DELIVERY_OPTIONS.find((o) => o.id === params.deliveryMethod)
+docs\ai-sessions\2026-12-16_14-34-37Z.md:1139:15	  if (mode === 'always_timeout') {
+docs\ai-sessions\2026-12-16_14-34-37Z.md:1597:37	export type PaymentMockMode = 'normal' | 'always_fail' | 'always_timeout'
+docs\ai-sessions\2026-12-16_14-34-37Z.md:2294:3. Płatność mockowana w `lib/payment.ts` (tryb `PAYMENT_MOCK_MODE`: `normal` | `always_fail` | `always_timeout`).
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:162:- **Analityk:** lejek `koszyk → checkout/delivery → checkout/payment → checkout/success` oraz analiza porzuceń.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:164:- **Tester:** testy BVA na adresie (`lib/validations/checkout.ts`) i testy przypadków `PAYMENT_MOCK_MODE` (`always_fail`, `always_timeout`).
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:262:- Pomijanie wyjątków i błędów (np. płatność timeout, brak towaru w magazynie).
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:559:Do potwierdzenia (założenia): brak jawnego PRD i KPI dla checkoutu; brak kryteriów akceptacji dla kroków `checkout/delivery`, `checkout/payment`, `checkout/success`.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:564:- Które ścieżki błędów (płatność timeout, brak towaru, błędny adres) są opisane?
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:615:4. **Ścieżki alternatywne i błędy.** Walidacja, brak towaru, błąd płatności, timeout, przerwanie w połowie, powrót przeglądarką.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:661:- Kroki interfejsu: `checkout/delivery` → `checkout/payment` → `checkout/success`.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:663:- Tryby płatności: `normal`, `always_fail`, `always_timeout` (`PAYMENT_MOCK_MODE`).
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:667:- Co użytkownik widzi przy `always_timeout` i czy może ponowić płatność.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:669:- Czy gość trafia na logowanie przed `checkout/delivery`.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:744:4. **Ścieżki alternatywne i błędy:** walidacja, brak towaru, błąd płatności, timeout, przerwanie, cofnięcie w przeglądarce.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:797:- **Start:** koszyk → `checkout/delivery`.
+docs\ai-sessions\2026-12-16_15-01-53Z-wypisz-najlepsze-znane-ci.md:843:**Czy zatwierdzasz zakres ścieżki: zalogowany klient finalizuje zamówienie z koszyka (koszyk → checkout/delivery → checkout/success)?**
+
+[Showing results with pagination = limit: 40]
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:31:59Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/constants/checkout.ts`
+
+```text
+1	export const DELIVERY_OPTIONS = [
+2	  { id: 'COURIER', label: 'Kurier DHL (1–2 dni robocze)', cost: 1499 },
+3	  { id: 'PARCEL_LOCKER', label: 'Paczkomat InPost (2–3 dni robocze)', cost: 999 },
+4	] as const
+5	
+6	export type DeliveryMethod = (typeof DELIVERY_OPTIONS)[number]['id']
+7
+```
+</details></tool-use>
+
+---
+
+_**User (2026-12-16 15:32:10Z)**_
+
+[Request interrupted by user]
+
+---
+
+_**User (2026-12-16 15:33:00Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+jeśli masz jakieś wątpliwośći, coś do sprawdzenia, ustalenia po drodze - wypisz to i zapytaj które masz to robić? czy wszystkie? ja decyduje nim pójdziesz dalej (ask questions)
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:33:11Z)**_
+
+Przerwałeś mnie w trakcie, więc zatrzymuję się. Zanim pójdę dalej, muszę też zgłosić jedną rzecz: w poprzednim wyszukiwaniu `Grep` nie wykluczyłem katalogu `docs/ai-sessions/`, mimo że `CLAUDE.md` tego zakazuje. Treści z tych plików, które się pojawiły w wyniku, nie użyłem i nie użyję. Od teraz wykluczam ten katalog w każdym wyszukiwaniu.
+
+Zaktualizuję plik śledzenia o to, co już ustaliłem z kodu w K1-K2, i zapytam Cię o dalsze kroki.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:33:20Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:33:20Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:33:21Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:37:11Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Które wątpliwości mam sprawdzić dalej? (multi)** _(select multiple)_
+
+Options:
+- **Pyt. 2: właściciel zamówienia (Recommended)** - Czytam lib/actions/checkout.ts i sprawdzam, czy getOrderDetail filtruje po użytkowniku
+- **Pyt. 3: ?timeout=1 (Recommended)** - Szukam obsługi parametru w app/(shop)/cart i components/cart
+- **Pyt. 4: walidacja adresu** - Czytam lib/validations/checkout.ts teraz, w ramach K2
+- **Pyt. 1: ceny dostawy** - Tylko zapisuję jako dług, bez zmian w kodzie i bez dalszego odczytu
+
+**Czy zamykamy K1-K2 jako zrobione, czy zostają otwarte?**
+
+Options:
+- **Zamknij K1-K2 (Recommended)** - Po sprawdzeniu zaznaczonych pytań oznaczam K1-K2 jako zrobione i proponuję K3
+- **Zostaw otwarte** - Nie zamykam K1-K2, dopóki nie wyjaśnisz kolejnych punktów
+
+
+**Answer:** nie rozumiem czego wątpliwośći dotyczą, zapytaj mnie które masz mi wyjaśnić, stwórz tymczasowy plik z krótkim wyjaśnieniem co chcesz sprawdzić - krótko w punktach, co, dlaczgeo poco + diagramy flow, sequence, etc. - pokaż wizualnie tak abym zrozumial jaką decyzje mam podjąć, Zostaw otwarte". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:37:14Z)**_
+
+Rozumiem, że pytania były za mało wyjaśnione. Przygotowuję tymczasowy plik z krótkim opisem każdej wątpliwości i diagramami.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:37:26Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Tymczasowe: wątpliwości z K1-K2 (do decyzji)
+
+> Plik tymczasowy. Usuniemy go albo scalimy z plikiem śledzenia po decyzji.
+
+## Jak to wygląda dziś (happy path)
+
+```mermaid
+flowchart LR
+    A[Koszyk<br/>CartSummary] -->|link| B[checkout/delivery<br/>adres + dostawa]
+    B -->|sessionStorage<br/>checkout_delivery| C[checkout/payment<br/>karta lub BLIK + timer 15 min]
+    C -->|createOrder| D{Wynik}
+    D -->|sukces| E[checkout/success?orderId=…]
+    D -->|błąd| C
+    C -->|timer = 0| F[/cart?timeout=1/]
+```
+
+## Sequence: zapis zamówienia
+
+```mermaid
+sequenceDiagram
+    actor U as Klient
+    participant D as Strona delivery
+    participant S as sessionStorage
+    participant P as Strona payment
+    participant SA as createOrder (serwer)
+    U->>D: wpisuje adres, wybiera dostawę
+    D->>S: zapis adres + metoda dostawy
+    U->>P: przechodzi do płatności
+    U->>P: wpisuje dane karty lub BLIK
+    P->>SA: address, deliveryMethod, paymentMethod
+    Note over P,SA: dane karty i BLIK NIE są wysyłane
+    SA-->>P: success / błąd
+    alt sukces
+        P->>S: usuń checkout_delivery
+        P-->>U: przekierowanie na success
+    else błąd
+        P-->>U: komunikat, dane zostają
+    end
+```
+
+## Wątpliwości
+
+### 1. Dwa źródła cen dostawy
+- **Co:** ceny są zapisane w dwóch miejscach: `delivery/page.tsx` (linie 16-19) i `lib/constants/checkout.ts`.
+- **Dlaczego:** dziś mają te same kwoty (1499 i 999), ale różne etykiety. Przy zmianie ceny jedno miejsce może zostać niezaktualizowane.
+- **Po co:** czy zapisać to jako dług techniczny, czy od razu wskazać, które źródło jest prawdziwe.
+- **Decyzja:** tylko zapisać jako dług (bez zmian w kodzie) / sprawdzić więcej.
+
+```mermaid
+flowchart LR
+    X[delivery/page.tsx<br/>1499 / 999] -.-> Y[Ten sam wynik dziś]
+    Z[lib/constants/checkout.ts<br/>1499 / 999] -.-> Y
+    Z --> P[payment/page.tsx<br/>używa tego]
+```
+
+### 2. Czy zamówienie sprawdza właściciela?
+- **Co:** strona sukcesu pobiera zamówienie po `orderId` z adresu URL (`checkout/success/page.tsx:14`). Nie wiadomo, czy `getOrderDetail` sprawdza, że zamówienie należy do zalogowanego użytkownika.
+- **Dlaczego:** bez tej kontroli ktoś mógłby podejrzeć cudze zamówienie, zmieniając numer w adresie.
+- **Po co:** to pytanie o bezpieczeństwo i o reguły dostępu do danych.
+- **Decyzja:** sprawdzić w `lib/actions/checkout.ts` teraz, czy w kolejnej rundzie.
+
+```mermaid
+sequenceDiagram
+    actor U as Zalogowany klient
+    participant S as Strona success
+    participant G as getOrderDetail
+    U->>S: /checkout/success?orderId=X
+    S->>G: pobierz zamówienie X
+    alt X należy do użytkownika
+        G-->>S: dane zamówienia
+    else X należy do kogoś innego
+        G-->>S: ??? (do sprawdzenia)
+    end
+```
+
+### 3. Parametr `?timeout=1` po upływie 15 minut
+- **Co:** po upływie czasu płatności użytkownik trafia na `/cart?timeout=1`. Nie znalazłem w kodzie koszyka miejsca, które czyta ten parametr, i nie wiadomo, czy użytkownik zobaczy komunikat.
+- **Dlaczego:** użytkownik może nie wiedzieć, dlaczego zamówienie nie zostało zrealizowane.
+- **Po co:** to ważne dla doświadczenia użytkownika i dla metryk porzuceń.
+- **Decyzja:** sprawdzić obsługę w kodzie koszyka, czy zapisać jako lukę.
+
+```mermaid
+flowchart TD
+    T[Timer 15 min<br/>payment/page.tsx] -->|0| R[/cart?timeout=1/]
+    R --> Q{Koszyk czyta<br/>parametr timeout?}
+    Q -->|tak| M[Komunikat dla klienta]
+    Q -->|nie / nie wiadomo| G[Brak komunikatu<br/>do potwierdzenia]
+```
+
+### 4. Walidacja adresu: K2 czy K4?
+- **Co:** reguły walidacji adresu są w `lib/validations/checkout.ts`. Strona delivery z nich korzysta (`delivery/page.tsx:7`).
+- **Dlaczego:** żeby opisać happy path, wystarczy wiedzieć, że walidacja istnieje. Szczegóły reguł to już analiza reguł biznesowych.
+- **Po co:** decyzja o kolejności, żeby nie mieszać zakresów K2 i K4.
+- **Decyzja:** czytać teraz, czy zostawić na K4.
+
+```mermaid
+flowchart LR
+    F[Formularz adresu] --> V[AddressSchema<br/>lib/validations/checkout.ts]
+    V -->|błąd| F
+    V -->|ok| N[Zapis do sessionStorage]
+```
+
+## Co już wiem na pewno (fakty z kodu)
+- Trasy `/checkout` i `/account` wymagają sesji (`proxy.ts`).
+- Dane dostawy trzymane są w przeglądarce, nie na serwerze, aż do `createOrder`.
+- Dane karty i BLIK nie trafiają do `createOrder`, są sprawdzane tylko w przeglądarce.
+- Błąd płatności nie czyści danych, więc klient może spróbować ponownie.
+
+## Co zrobię po Twojej decyzji
+Wykonam tylko wybrane punkty, zapiszę wyniki w pliku śledzenia z odniesieniami `plik:linia` i zapytam o kolejny krok. K1-K2 zostają otwarte.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\docs\examples\tymczasowe-wyjasnienie-watpliwosci.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:39:28Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Które wyjaśnione wątpliwości sprawdzam dalej? Szczegóły i diagramy w docs/examples/tymczasowe-wyjasnienie-watpliwosci.md (multi)** _(select multiple)_
+
+Options:
+- **1. Ceny dostawy (Recommended)** - Tylko zapiszę jako dług techniczny, bez zmian w kodzie
+- **2. Właściciel zamówienia (Recommended)** - Czytam lib/actions/checkout.ts i sprawdzam filtr po użytkowniku
+- **3. ?timeout=1 (Recommended)** - Szukam obsługi parametru w kodzie koszyka
+- **4. Walidacja adresu** - Czytam lib/validations/checkout.ts teraz, w ramach K2
+
+
+**Answer:** 1. Ceny dostawy (Recommended)
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:39:31Z)**_
+
+Wybrałeś tylko punkt 1. Zapisuję go jako dług techniczny, bez zmian w kodzie i bez dalszego czytania plików. Pozostałe punkty zostają otwarte.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:39:35Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:41:38Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Co dalej? K1-K2 zostają otwarte.**
+
+Options:
+- **Sprawdź właściciela zamówienia (Recommended)** - Czytam lib/actions/checkout.ts (wp. 2), bez innych zmian
+- **Sprawdź ?timeout=1** - Szukam obsługi parametru w kodzie koszyka (wp. 3)
+- **Przejdź do K3** - Ścieżki błędów: zaczynam od listy przypadków, bez czytania nowych plików
+- **Zatrzymaj się** - Zostawiam szkic i wyjaśnienia, nic więcej nie robię
+
+
+**Answer:** Przejdź do K3
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:41:45Z)**_
+
+Wybrałeś K3. Zaczynam od listy przypadków zbudowanej z plików, które już przeczytałem. Nowych plików nie czytam.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:41:52Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:41:52Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:42:36Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Które przypadki K3 sprawdzam w kodzie w następnej rundzie? Lista z ID w sekcji 3a pliku docs/examples/sledzenie-analizy-checkout.md (multi)** _(select multiple)_
+
+Options:
+- **A-1 do A-9 (Recommended)** - Dostęp, dane dostawy, błędy sesji, płatności i timer; większość z już przeczytanego kodu
+- **A-10, A-12, A-13** - Brak towaru, mock płatności i właściciel zamówienia; wymaga odczytu lib/actions/checkout.ts i lib/payment.ts
+- **A-11, A-14** - Podwójny klik i przerwanie; do sprawdzenia w kodzie i do ustalenia z Tobą
+- **Zatwierdź listę bez zmian** - Zapisuję jako plan K3 i nie sprawdzam nic jeszcze
+
+
+**Answer:** A-1 do A-9 (Recommended)
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:42:40Z)**_
+
+Zatwierdziłeś A-1 do A-9. Do sprawdzenia zostają dwa punkty, które wymagają nowego odczytu: serwerowa część `createOrder` (A-2, A-6, A-7) i obsługa `timeout` w koszyku (A-8). Czytam tylko te pliki, pomijając `docs/ai-sessions/`.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:42:41Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/actions/checkout.ts`
+
+```text
+1	'use server'
+2	import { revalidatePath } from 'next/cache'
+3	import { db } from '@/lib/db'
+4	import { getSessionUser } from '@/lib/session'
+5	import { sendEmail } from '@/lib/email'
+6	import { processPayment } from '@/lib/payment'
+7	import { AddressSchema } from '@/lib/validations/checkout'
+8	import { formatPrice } from '@/lib/products'
+9	import type { PaymentMethod } from '@prisma/client'
+10	import type { DeliveryMethod } from '@/lib/constants/checkout'
+11	import { DELIVERY_OPTIONS } from '@/lib/constants/checkout'
+12	
+13	export type CreateOrderParams = {
+14	  address: {
+15	    firstName: string
+16	    lastName: string
+17	    street: string
+18	    city: string
+19	    postalCode: string
+20	    country?: string
+21	    phone: string
+22	  }
+23	  paymentMethod: 'CARD' | 'BLIK'
+24	  deliveryMethod: DeliveryMethod
+25	}
+26	
+27	export async function createOrder(params: CreateOrderParams) {
+28	  const user = await getSessionUser()
+29	  if (!user) return { error: 'Zaloguj się, aby złożyć zamówienie.' }
+30	
+31	  // Waliduj adres
+32	  const addrParsed = AddressSchema.safeParse(params.address)
+33	  if (!addrParsed.success) {
+34	    return { error: 'Nieprawidłowe dane adresu.', fieldErrors: addrParsed.error.flatten().fieldErrors }
+35	  }
+36	
+37	  // Pobierz koszyk
+38	  const cartItems = await db.cartItem.findMany({
+39	    where: { userId: user.id },
+40	    include: { product: true },
+41	  })
+42	
+43	  if (cartItems.length === 0) return { error: 'Koszyk jest pusty.' }
+44	
+45	  // KOS-08: sprawdź dostępność produktów
+46	  const unavailable = cartItems.filter((i) => i.product.stock === 0)
+47	  if (unavailable.length > 0) {
+48	    return {
+49	      error: 'Niektóre produkty w koszyku stały się niedostępne.',
+50	      unavailableProducts: unavailable.map((i) => i.product.name),
+51	    }
+52	  }
+53	
+54	  const deliveryOption = DELIVERY_OPTIONS.find((o) => o.id === params.deliveryMethod)
+55	  if (!deliveryOption) return { error: 'Nieprawidłowa metoda dostawy.' }
+56	
+57	  const subtotal = cartItems.reduce((sum, i) => sum + i.product.price * i.quantity, 0)
+58	  const total = subtotal + deliveryOption.cost
+59	
+60	  // Przetwórz płatność (mock)
+61	  const paymentResult = await processPayment(total)
+62	  if (!paymentResult.success) {
+63	    return { error: paymentResult.message, code: paymentResult.code }
+64	  }
+65	
+66	  // Zapisz adres
+67	  const address = await db.address.create({
+68	    data: { userId: user.id, ...addrParsed.data },
+69	  })
+70	
+71	  // Utwórz zamówienie ze snapshotem produktów (CHK-10)
+72	  const order = await db.order.create({
+73	    data: {
+74	      userId: user.id,
+75	      addressId: address.id,
+76	      paymentMethod: params.paymentMethod as PaymentMethod,
+77	      paymentStatus: 'PAID',
+78	      transactionId: paymentResult.transactionId,
+79	      deliveryMethod: params.deliveryMethod,
+80	      deliveryCost: deliveryOption.cost,
+81	      subtotal,
+82	      total,
+83	      items: {
+84	        create: cartItems.map((i) => ({
+85	          productId: i.productId,
+86	          productName: i.product.name, // snapshot
+87	          price: i.product.price,       // snapshot
+88	          quantity: i.quantity,
+89	        })),
+90	      },
+91	      statusHistory: {
+92	        create: { status: 'ACCEPTED', note: 'Zamówienie przyjęte do realizacji' },
+93	      },
+94	    },
+95	  })
+96	
+97	  // Wyczyść koszyk
+98	  await db.cartItem.deleteMany({ where: { userId: user.id } })
+99	
+100	  // Email potwierdzający (CHK-10)
+101	  sendEmail({
+102	    to: user.email,
+103	    subject: `✅ Potwierdzenie zamówienia #${order.orderNumber}`,
+104	    html: `
+105	      <h2>Zamówienie przyjęte!</h2>
+106	      <p>Numer zamówienia: <strong>${order.orderNumber}</strong></p>
+107	      <table>
+108	        ${cartItems.map((i) => `<tr><td>${i.product.name} ×${i.quantity}</td><td>${formatPrice(i.product.price * i.quantity)}</td></tr>`).join('')}
+109	        <tr><td><em>Dostawa (${deliveryOption.label})</em></td><td>${formatPrice(deliveryOption.cost)}</td></tr>
+110	        <tr><td><strong>Razem</strong></td><td><strong>${formatPrice(total)}</strong></td></tr>
+111	      </table>
+112	      <p>Szacowany czas dostawy: ${params.deliveryMethod === 'COURIER' ? '1–2 dni robocze' : '2–3 dni robocze'}.</p>
+113	    `,
+114	  })
+115	
+116	  revalidatePath('/account/orders')
+117	  return { success: true, orderId: order.id, orderNumber: order.orderNumber }
+118	}
+119	
+120	// ─── Historia zamówień ─────────────────────────────────────
+121	
+122	export async function getOrderHistory() {
+123	  const user = await getSessionUser()
+124	  if (!user) return []
+125	
+126	  return db.order.findMany({
+127	    where: { userId: user.id },
+128	    include: { items: true, address: true },
+129	    orderBy: { createdAt: 'desc' },
+130	  })
+131	}
+132	
+133	export async function getOrderDetail(orderId: string) {
+134	  const user = await getSessionUser()
+135	  if (!user) return null
+136	
+137	  return db.order.findFirst({
+138	    where: { id: orderId, userId: user.id },
+139	    include: {
+140	      items: { include: { product: true } },
+141	      address: true,
+142	      statusHistory: { orderBy: { createdAt: 'asc' } },
+143	    },
+144	  })
+145	}
+146
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:42:41Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./components` pattern `timeout`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:42:42Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./app/(shop)/cart` pattern `timeout|searchParams`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:42:50Z)**_
+
+Wynik jest konkretny. Wątpliwość 2 jest rozstrzygnięta: `getOrderDetail` filtruje po użytkowniku. Obsługi `timeout` nie widać w `components/` ani w `app/(shop)/cart/`, ale wynik wyszukiwania globalnego był ucięty, więc nie jest to jeszcze pewne. Zapisuję wyniki.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:01Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:01Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:01Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:21Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**K3 ma wyniki dla A-1 do A-9. Co dalej? (multi)** _(select multiple)_
+
+Options:
+- **Zamknij K3 (Recommended)** - Oznaczam K3 jako zrobione. A-8 zostaje do potwierdzenia, a DT-02 i DT-03 trafiają do K5/K8
+- **Sprawdź A-8 w całym projekcie** - Szukam obsługi ?timeout=1 w app/ i hooks/, z wykluczeniem docs/ai-sessions
+- **Sprawdź lib/payment.ts (A-12)** - Czytam mock płatności: always_fail i always_timeout, potrzebne do DT-02
+- **Zatrzymaj się** - Zostawiam stan bez zmian, nic więcej nie czytam
+
+
+**Answer:** Zamknij K3 (Recommended)
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:24Z)**_
+
+Zamykam K3 zgodnie z Twoją decyzją. K1-K2 zostają otwarte. Aktualizuję plik śledzenia.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:28Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:28Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:33Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**K3 zamknięte. Jaki kolejny krok? (K1-K2 nadal otwarte)**
+
+Options:
+- **K4: reguły biznesowe (Recommended)** - Zestawiam REG-03, BR-05, KOS-08 i reguły z lib/validations/checkout.ts z miejscami w kodzie
+- **A-8 i A-12** - Sprawdzam obsługę ?timeout=1 w całym projekcie i lib/payment.ts
+- **K5: dane i DT-02** - Mapuję zapisy w createOrder i ryzyko kolejności płatności
+- **Zatrzymaj się** - Zostawiam plik śledzenia w stanie aktualnym
+
+
+**Answer:** Zatrzymaj się
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:43:37Z)**_
+
+Zatrzymuję się. Stan jest zapisany w pliku śledzenia.
+
+**Zrobione:**
+- **K3 (ścieżki alternatywne i błędy):** zamknięte. Sprawdziłem A-1 do A-9 w kodzie, wyniki są w sekcji 3b pliku.
+- **Wątpliwość o właściciela zamówienia:** rozstrzygnięta. `getOrderDetail` filtruje po zalogowanym użytkowniku (`lib/actions/checkout.ts:137-138`).
+
+**Otwarte:**
+- **K1-K2:** zostają otwarte, jak zdecydowałeś.
+- **A-8 (`?timeout=1`):** nie potwierdzone w całym projekcie. Wynik wyszukiwania był ucięty, a w `components/` i `app/(shop)/cart/` nie ma obsługi.
+- **A-12 (mock płatności):** nie sprawdzony, `lib/payment.ts` nie był czytany.
+
+**Ustalenia do decyzji w kolejnych krokach:**
+- **DT-01:** ceny dostawy są w dwóch miejscach (`delivery/page.tsx:16-19` i `lib/constants/checkout.ts:2-3`). Tylko zapisane.
+- **DT-02 (ryzyko):** płatność jest pobierana przed zapisem zamówienia, bez transakcji (`lib/actions/checkout.ts:61-95`). Jeśli zapis się nie uda, klient może zapłacić bez zamówienia. Wymaga decyzji, czy trafia do luk (K8).
+- **DT-03:** kontrola dostępności sprawdza `stock === 0` (`lib/actions/checkout.ts:46`), a reguła KOS-08 mówi „stock > 0”. Czy to zamierzone, czy błąd?
+
+**Pliki:**
+- Plik śledzenia: [docs/examples/sledzenie-analizy-checkout.md](docs/examples/sledzenie-analizy-checkout.md)
+- Tymczasowe wyjaśnienia z diagramami: [docs/examples/tymczasowe-wyjasnienie-watpliwosci.md](docs/examples/tymczasowe-wyjasnienie-watpliwosci.md). Możesz go usunąć albo scalić z plikiem śledzenia.
+
+Nie uruchamiałem aplikacji, nie zmieniałem kodu i nie tworzyłem dokumentu końcowego. Decyzję o dokumencie końcowym (K9) zostawiam na później.
+
+---
+
+_**User (2026-12-16 15:44:08Z)**_
+
+sprawdź stan @docs/examples/sledzenie-analizy-checkout.md i wznów proces analizy
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:44:13Z)**_
+
+Stan pliku się zgadza z ostatnią rundą. Są w nim dwie nieaktualne pozycje: sekcja „Decyzje” nadal mówi, że wykonawca K1-K2 jest „do ustalenia”, a log zmian nie ma wpisów z ostatnich rund. Poprawiam je i zadaję pytanie o następny krok.
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:44:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:44:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:46:13Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Stan: K3 zamknięte, K1-K2 otwarte, A-8 i A-12 do potwierdzenia. Którą rundę wykonuję? (multi)** _(select multiple)_
+
+Options:
+- **K4: reguły (Recommended)** - REG-03, BR-05, KOS-08 i reguły z lib/validations/checkout.ts, z miejscem w kodzie i statusem
+- **A-8 i A-12** - Szukam ?timeout=1 w całym projekcie (bez docs/ai-sessions) i czytam lib/payment.ts
+- **K5: dane (DT-02)** - Mapuję zapisy w createOrder i ryzyko kolejności płatności, bez zmian w kodzie
+- **Zamknij K1-K2** - Oznaczam K1-K2 jako zrobione na podstawie tego, co już jest w pliku
+
+
+**Answer:** Zamknij K1-K2
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:46:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:46:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\examples\sledzenie-analizy-checkout.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:46:25Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**K1, K2 i K3 zamknięte. Którą rundę wykonuję dalej? (multi)** _(select multiple)_
+
+Options:
+- **K4: reguły (Recommended)** - REG-03, BR-05, KOS-08 i reguły z lib/validations/checkout.ts, z miejscem w kodzie i statusem
+- **A-8 i A-12** - Szukam ?timeout=1 w całym projekcie (bez docs/ai-sessions) i czytam lib/payment.ts
+- **K5: dane (DT-02)** - Mapuję zapisy w createOrder i ryzyko kolejności płatności, bez zmian w kodzie
+- **Zatrzymaj się** - Zostawiam plik śledzenia w stanie aktualnym
+
+
+**Answer:** Zatrzymaj się
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-16 15:46:28Z)**_
+
+Zatrzymuję się, zgodnie z Twoją decyzją. Nie wykonuję żadnego nowego kroku.
+
+**Plik śledzenia** ([docs/examples/sledzenie-analizy-checkout.md](docs/examples/sledzenie-analizy-checkout.md)) jest zaktualizowany:
+- **Zamknięte:** K1 (zakres), K2 (happy path, fakty z kodu), K3 (ścieżki błędów, A-1 do A-9).
+- **Postęp:** 3 z 9.
+- **Poprawione:** sekcja „Decyzje” (podział ról: ja proponuję, Ty zatwierdzasz, ja wykonuję, Ty zgłaszasz poprawki) oraz log zmian z wpisami z poprzednich rund.
+
+**Otwarte, do decyzji w kolejnej rundzie:**
+- **K4 (reguły biznesowe):** REG-03, BR-05, KOS-08 i reguły z `lib/validations/checkout.ts`.
+- **A-8 (`?timeout=1`):** potwierdzenie w całym projekcie, bez `docs/ai-sessions/`.
+- **A-12 (mock płatności):** odczyt `lib/payment.ts`.
+- **K5 (dane):** mapowanie zapisów w `createOrder` i ryzyko DT-02 (płatność przed zapisem zamówienia, bez transakcji).
+- **K6-K9:** nierozpoczęte. Dokument końcowy (K9) nie jest tworzony.
+
+Nie zmieniałem kodu i nie uruchamiałem aplikacji. Gdy będziesz gotowy, napisz, które kroki mam wykonać.
