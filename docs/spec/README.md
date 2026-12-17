@@ -18,7 +18,7 @@ flowchart LR
 |---|---|---|---|---|
 | Konto (rejestracja, logowanie, panel) | [biznes](obszary/konto/biznes.md) | [testy](obszary/konto/testy.md) | [tech](obszary/konto/tech.md) | 🔄 pilotaż |
 | Katalog produktów | | | | ⬜ |
-| Koszyk | [biznes](obszary/koszyk/biznes.md) | | | 🔄 |
+| Koszyk | [biznes](obszary/koszyk/biznes.md) | [testy](obszary/koszyk/testy.md) | | 🔄 |
 | Checkout i zamówienia | | | | ⬜ |
 
 ## Legenda

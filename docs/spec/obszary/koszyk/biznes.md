@@ -2,7 +2,7 @@
 
 > Klient zbiera produkty przed złożeniem zamówienia, jako gość lub po zalogowaniu.
 
-[← Mapa](../../README.md) · **biznes** · testy (brak) · tech (brak) · Status: 🔄
+[← Mapa](../../README.md) · **biznes** · [testy](testy.md) · tech (brak) · Status: 🔄
 
 ## Role
 
