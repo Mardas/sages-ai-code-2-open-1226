@@ -4,7 +4,6 @@
 
 Do zrobienia:
 
-- commit `.claude/settings.json` z sekcją `hooks`,
 - sprawdzenie hooków w żywej sesji i wznowienia z `docs/impl/ulubione.md`,
 - próba na pozostałych AC (krok 5).
 
