@@ -14,3 +14,5 @@ Status: ⬜ otwarte · ✅ załatwione · ⏭️ odrzucone
 | ⬜ | TODO-06 | Koszyk | wymagania | Brak reguł dla widoku koszyka (pusty, pozycje, podsumowanie) i usuwania pozycji (AC-WID-1…4). | [testy](obszary/koszyk/testy.md) |
 | ⬜ | TODO-07 | Koszyk | wymagania | Produkty mają warianty (rozmiar), a pozycja koszyka ich nie przechowuje. Sprawdzić, czy klient ma wybierać rozmiar. | [schema.prisma:83-102](../../prisma/schema.prisma#L83-L102) |
 | ⬜ | TODO-08 | Koszyk | scenariusze | Przypadek brzegowy: ujemna ilość (BUG-09). Jak wymusić: F12 → Local Storage → `shopeasy-guest-cart`, `quantity` = −5; klient musi mieć pusty koszyk, inaczej scalanie ukryje błąd. | [cart.ts:105-116](../../lib/actions/cart.ts#L105-L116) |
+| ⬜ | TODO-09 | Koszyk | wymagania | Uwzględnić dodawanie do koszyka z listy ulubionych (KON-14); dotyczą go BUG-10 i BUG-11. | [ulubione](zmiany/ulubione.md) |
+| ⬜ | TODO-10 | Konto | technologia | Zaprojektować listę „Ulubione” (KON-11…KON-15) na bazie makiety: realne dane, link do produktu, usunięcie „Makieta” i trasy `/empty`, obsługa wygasłej sesji. | [favorites/page.tsx:8-27](../../app/(shop)/account/favorites/page.tsx#L8-L27) |
