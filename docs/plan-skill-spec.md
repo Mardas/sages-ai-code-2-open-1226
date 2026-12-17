@@ -1,6 +1,6 @@
 # Plan: skill `/spec`
 
-Praca nad specyfikacją w `docs/spec/`. Status: plan, skill jeszcze nie istnieje.
+Praca nad specyfikacją w `docs/spec/`. Status: skill zbudowany w `.claude/skills/spec/`, próby z sekcji 8 jeszcze niewykonane.
 
 ## 1. Decyzje
 
@@ -10,6 +10,7 @@ Praca nad specyfikacją w `docs/spec/`. Status: plan, skill jeszcze nie istnieje
 | Tryb A | Zapis do dokumentów dopiero po akceptacji etapu. |
 | Nowe funkcje | Osobny plik `docs/spec/zmiany/<nazwa>.md`, po wdrożeniu scalany z obszarami. |
 | Sprawy innych obszarów | Wspólny `docs/spec/todo.md`. Błędy zostają w `bledy.md`. |
+| Scalanie po wdrożeniu | Robi je `as-is` (krok K0): wykrywa pliki w `zmiany/`, sprawdza w kodzie, proponuje scalenie. |
 
 ## 2. Wybory na starcie
 
@@ -26,7 +27,7 @@ Wywołanie: `/spec [obszar] [perspektywa] [tryb] [A|B]`. Brakujące wartości sk
 
 | Tryb | Kroki | Zapisuje do |
 |---|---|---|
-| `as-is` | K1 zakres · K2 odczyt kodu · K3 opis · K4 weryfikacja ze źródłami · K5 powiązania | dokument obszaru, `todo.md` |
+| `as-is` | K0 scalenie wdrożonych zmian · K1 zakres · K2 odczyt kodu · K3 opis · K4 weryfikacja ze źródłami · K5 powiązania | dokument obszaru, `todo.md`, znalezione błędy do `bledy.md` |
 | `przeglad` | K1 zakres · K2 spec a kod · K3 luki i sprzeczności · K4 błędy i ryzyka · K5 priorytety | `bledy.md`, dokument obszaru, `todo.md` |
 | `to-be` | K1 problem i cel · K2 zakres i poza zakresem · K3 wymagania lub scenariusze · K4 impact · K5 plan scalenia | `zmiany/<nazwa>.md`, `todo.md` |
 
@@ -106,3 +107,148 @@ W `as-is` reguła odtworzona z kodu dostaje ❓ „do potwierdzenia”, dopóki 
 | `koszyk wymagania as-is B` | bramki, ❓ przy regułach, TODO dla innych obszarów |
 | `konto scenariusze przeglad A` | brak zapisu przed akceptacją, wznowienie po przerwaniu |
 | `to-be B`: ponowne wysłanie linku aktywacyjnego | impact, brak zmian w dokumentach `as-is` i w kodzie |
+
+## 9. Przykłady użycia
+
+Treści w przykładach (propozycje, odpowiedzi) są ilustracyjne.
+
+| # | Sytuacja | Wywołanie |
+|---|---|---|
+| 9.1 | Nowy obszar, decyzje na każdym kroku | `/spec koszyk wymagania as-is B` |
+| 9.2 | Przegląd gotowej specyfikacji etapami | `/spec konto scenariusze przeglad A` |
+| 9.3 | Nowa funkcja z wyjaśnieniem i impactem | `/spec konto wymagania to-be B` |
+| 9.4 | Powrót po przerwie, bez argumentów | `/spec` |
+| 9.5 | Cykl życia obszaru przez wiele sesji | kilka wywołań |
+
+### 9.1 `as-is` + wymagania + B
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Człowiek
+    participant S as /spec
+    participant K as Kod
+    participant F as docs/spec
+
+    H->>S: /spec koszyk wymagania as-is B
+    S->>F: czyta mapę i todo.md dla koszyka
+    S->>H: plan K1-K5 i zakres
+    H->>S: akceptuję
+    S->>F: tworzy _sledzenie/koszyk-wymagania.md
+
+    loop każdy krok
+        S->>H: co chcę sprawdzić i po co
+        H->>S: wybór kierunku
+        S->>K: czyta pliki z wybranego zakresu
+        S->>H: propozycja, np. BR-01 limit 5 produktów ❓
+        alt akceptuję
+            S->>F: zapis do koszyk/biznes.md
+        else popraw
+            H->>S: uwagi
+            S->>H: poprawiona propozycja
+        else zatrzymaj
+            S->>F: zapisuje stan i następny krok
+        end
+        S->>F: aktualizuje tabelę postępu
+    end
+
+    S->>F: sprawy innych obszarów do todo.md
+    S->>H: podsumowanie, lista reguł z ❓ do potwierdzenia
+```
+
+### 9.2 `przeglad` + scenariusze + A
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Człowiek
+    participant S as /spec
+    participant K as Kod
+    participant F as docs/spec
+
+    H->>S: /spec konto scenariusze przeglad A
+    S->>F: czyta konto/testy.md i biznes.md
+    S->>F: tworzy _sledzenie/konto-scenariusze.md
+
+    Note over S,K: etap: spec a kod
+    S->>K: sprawdza zachowania opisane w AC
+    S->>H: P-01 brakuje AC, P-02 błędny komunikat
+    H->>S: akceptuję P-01
+    S->>F: zapis P-01, P-02 oznaczone ⏭️
+
+    Note over S,K: etap: luki i błędy
+    S->>K: szuka przypadków brzegowych
+    S->>H: P-03 nowy błąd, P-04 sprawa koszyka
+    H->>S: akceptuję wszystkie
+    S->>F: P-03 do bledy.md, P-04 do todo.md
+
+    S->>H: priorytety i otwarte pytania
+```
+
+### 9.3 `to-be` + B z wyjaśnieniem
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Człowiek
+    participant S as /spec
+    participant K as Kod
+    participant F as docs/spec
+
+    H->>S: /spec konto wymagania to-be B
+    S->>H: jaka zmiana i jaki problem rozwiązuje
+    H->>S: ponowne wysłanie linku aktywacyjnego
+    S->>F: tworzy zmiany/ponowny-link.md i śledzenie
+
+    S->>H: propozycja zakresu i poza zakresem
+    H->>S: akceptuję
+
+    S->>H: propozycja reguł: czy nowy link unieważnia stary
+    H->>S: wyjaśnij
+    S->>F: tworzy _tymczasowe/stary-link.md z diagramem i alternatywami
+    S->>H: to samo pytanie z linkiem do wyjaśnienia
+    H->>S: tak, stary link przestaje działać
+    S->>F: zapisuje decyzję
+    S->>H: czy usunąć plik tymczasowy
+
+    S->>K: analiza impact
+    S->>H: tabela: reguły, trasy, dane, obszary, ryzyko
+    H->>S: akceptuję
+    S->>F: impact do pliku zmiany, wpisy do todo.md
+    Note over F: dokumenty as-is i kod bez zmian
+```
+
+### 9.4 Wznowienie po przerwie
+
+```mermaid
+flowchart TD
+    A["/spec bez argumentów"] --> B["Czyta _sledzenie/"]
+    B --> C{"Są otwarte prace?"}
+    C -- nie --> N["Pyta o obszar, perspektywę, tryb i A lub B"]
+    C -- tak --> D["Pokazuje listę z postępem i następnym krokiem"]
+    D --> E{"Wybór"}
+    E -- "nowa praca" --> N
+    E -- zatrzymaj --> X["Koniec, bez zmian"]
+    E -- wznów --> F["Sprawdza, czy kod się zmienił"]
+    F --> G{"Zmiany?"}
+    G -- tak --> H["Oznacza ustalenia do ponownej weryfikacji"]
+    G -- nie --> I["Kontynuuje od następnego kroku"]
+    H --> I
+    N --> J["Tworzy plik śledzenia"]
+    J --> I
+```
+
+### 9.5 Cykl życia obszaru
+
+```mermaid
+flowchart LR
+    S1["Sesja 1<br/>as-is wymagania"] --> S2["Sesja 2<br/>as-is scenariusze"]
+    S2 --> S3["Sesja 3<br/>as-is technologia"]
+    S3 --> S4["Sesja 4<br/>przeglad"]
+    S4 --> Q{"Potrzebna zmiana?"}
+    Q -- nie --> OK["Obszar ✅"]
+    Q -- tak --> S5["Sesja 5<br/>to-be i impact"]
+    S5 --> DEV["Wdrożenie<br/>poza skillem"]
+    DEV --> M["as-is, krok K0<br/>sprawdzenie w kodzie i scalenie"]
+    M --> OK
+```
