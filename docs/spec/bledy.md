@@ -2,7 +2,7 @@
 
 [← Mapa](README.md)
 
-> Wszystkie pozycje wynikają **z lektury kodu**. Żadnej nie odtworzono jeszcze w działającej aplikacji.
+> Pozycje wynikają **z lektury kodu**. Odtworzone w działającej aplikacji są tylko te z dopiskiem „Odtworzono”.
 
 | ID | Waga | Obszar | Jest | Powinno być | Reguła | Kod |
 |---|---|---|---|---|---|---|
@@ -15,5 +15,5 @@
 | BUG-07 | 🟡 | koszyk | Przy scalaniu koszyka produkty ponad limit znikają bez komunikatu, a koszyk gościa jest czyszczony. Po osiągnięciu limitu pomijane są też dalsze produkty już obecne w koszyku klienta. | Klient dostaje informację, czego nie przeniesiono. | KOS-02 | [cart.ts:111-112](../../lib/actions/cart.ts#L111-L112), [useCart.ts:75-76](../../hooks/useCart.ts#L75-L76) |
 | BUG-08 | ⚪ | konto | Przy błędzie sieci formularze logowania, rejestracji i resetu nie pokazują komunikatu. | Komunikat po polsku z prośbą o ponowienie. | — | [login/page.tsx:28-43](../../app/(auth)/login/page.tsx#L28-L43) |
 | BUG-09 | 🔴 | koszyk | Serwer przyjmuje dowolną ilość przy dodawaniu i scalaniu, także ujemną. Może to zaniżyć sumę zamówienia. | Przyjmowana jest tylko całkowita ilość co najmniej 1. | KOS-09 | [cart.ts:24-58](../../lib/actions/cart.ts#L24-L58), [:105-116](../../lib/actions/cart.ts#L105-L116) |
-| BUG-10 | 🟡 | koszyk | Limit 10 sztuk pilnują tylko kontrolki na ekranie. Ponowne dodanie produktu go przekracza. | Najwyżej 10 sztuk, niezależnie od sposobu dodania. | KOS-10 | [cart.ts:41-45](../../lib/actions/cart.ts#L41-L45), [store/cart.ts:31-37](../../store/cart.ts#L31-L37) |
+| BUG-10 | 🟡 | koszyk | Limit 10 sztuk pilnują tylko kontrolki na ekranie. Ponowne dodanie produktu go przekracza. Odtworzono 2026-12-17: gość i klient, 10 → 11 bez komunikatu ([przebieg](_tymczasowe/test-run-kos10-3-2026-12-17.md)). | Najwyżej 10 sztuk, niezależnie od sposobu dodania. | KOS-10 | [cart.ts:41-45](../../lib/actions/cart.ts#L41-L45), [store/cart.ts:31-37](../../store/cart.ts#L31-L37) |
 | BUG-11 | 🟡 | koszyk | W koszyku i zamówieniu może być więcej sztuk niż w magazynie. | Ilość ograniczona stanem magazynu. | KOS-11 | [cart.ts:32](../../lib/actions/cart.ts#L32), [CartItem.tsx:52](../../components/cart/CartItem.tsx#L52), [checkout.ts:46](../../lib/actions/checkout.ts#L46) |

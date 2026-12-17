@@ -22,11 +22,11 @@ Komunikat o limicie: „Osiągnięto limit pozycji dla konta standardowego (5). 
 
 | ID | Zakładając | Gdy | Wtedy | Stan |
 |---|---|---|---|---|
-| AC-BR01-1 | 4 różne produkty w koszyku | dodaję piąty | koszyk ma 5 pozycji | ⬜ |
-| AC-BR01-2 | gość, 5 produktów | dodaję szósty z listy | komunikat o limicie pod produktem (znika po 3 s), koszyk bez zmian | ⬜ |
+| AC-BR01-1 | 4 różne produkty w koszyku | dodaję piąty | koszyk ma 5 pozycji | ✅ (gość, 2026-12-17) |
+| AC-BR01-2 | gość, 5 produktów | dodaję szósty z listy | komunikat o limicie pod produktem (znika po 3 s), koszyk bez zmian | ✅ (2026-12-17) |
 | AC-BR01-3 | klient, 5 produktów | dodaję szósty ze strony produktu | komunikat o limicie, koszyk bez zmian | ⬜ |
-| AC-BR01-4 | 5 produktów | dodaję jeden z nich ponownie | ilość rośnie o 1, brak komunikatu | ⬜ |
-| AC-BR01-5 | 5 produktów | usuwam jeden i dodaję inny | nowy produkt jest w koszyku | ⬜ |
+| AC-BR01-4 | 5 produktów | dodaję jeden z nich ponownie | ilość rośnie o 1, brak komunikatu | ✅ (gość, 2026-12-17) |
+| AC-BR01-5 | 5 produktów | usuwam jeden i dodaję inny | nowy produkt jest w koszyku | ✅ (gość, 2026-12-17) |
 | AC-BR01-6 | klient ma 4 produkty, gość 3 inne | loguję się | koszyk ma 5 pozycji i dostaję informację, czego nie przeniesiono | 🐞 [BUG-07](../../bledy.md) |
 
 ## Ilość (KOS-09, KOS-10, KOS-11)
@@ -34,9 +34,9 @@ Komunikat o limicie: „Osiągnięto limit pozycji dla konta standardowego (5). 
 | ID | Zakładając | Gdy | Wtedy | Stan |
 |---|---|---|---|---|
 | AC-KOS09-1 | pozycja w ilości 1 | patrzę na koszyk | „−” jest nieaktywny | ❓ |
-| AC-KOS10-1 | 10 szt. T-shirtu w koszyku | patrzę na koszyk | „+” jest nieaktywny | ⬜ |
-| AC-KOS10-2 | strona T-shirtu | otwieram listę „Ilość” | wartości od 1 do 10 | ⬜ |
-| AC-KOS10-3 | 10 szt. T-shirtu w koszyku | klikam „Dodaj do koszyka” na liście | ilość zostaje 10 | 🐞 [BUG-10](../../bledy.md) |
+| AC-KOS10-1 | 10 szt. T-shirtu w koszyku | patrzę na koszyk | „+” jest nieaktywny | ✅ |
+| AC-KOS10-2 | strona T-shirtu | otwieram listę „Ilość” | wartości od 1 do 10 | ✅ |
+| AC-KOS10-3 | 10 szt. T-shirtu w koszyku | klikam „Dodaj do koszyka” na liście | ilość zostaje 10 | 🐞 [BUG-10](../../bledy.md) (potwierdzone testem 2026-12-17) |
 | AC-KOS11-1 | strona klawiatury (stan 8) | otwieram listę „Ilość” | wartości od 1 do 8 | ⬜ |
 | AC-KOS11-2 | 5 szt. ekspresu (stan 7) w koszyku | dodaję jeszcze 5 | w koszyku najwyżej 7 szt. | 🐞 [BUG-11](../../bledy.md) |
 | AC-KOS11-3 | 8 szt. klawiatury (stan 8) w koszyku | patrzę na koszyk | „+” jest nieaktywny | 🐞 [BUG-11](../../bledy.md) |
