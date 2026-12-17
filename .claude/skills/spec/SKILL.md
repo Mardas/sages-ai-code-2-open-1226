@@ -2,12 +2,11 @@
 name: spec
 argument-hint: "[konto|katalog|koszyk|checkout] [wymagania|scenariusze|technologia] [as-is|przeglad|to-be] [auto?]"
 description: Praca nad specyfikacją aplikacji w docs/spec/ - po jednym obszarze, z perspektywy wymagań, scenariuszy testowych lub technologii. Trzy tryby (as-is, przegląd luk i błędów, to-be z analizą impact), praca etapami lub interaktywna, plik śledzenia i wznowienie. Użyj przy /spec oraz zawsze, gdy użytkownik chce udokumentować obszar aplikacji, uzupełnić lub sprawdzić specyfikację, spisać wymagania, kryteria akceptacji albo dokumentację techniczną, zaplanować nową funkcję lub ocenić jej wpływ, także gdy nie użyje słowa „specyfikacja”. Do jednorazowej analizy przepływu bez utrzymywania dokumentów służy /analiza.
-paths: docs/spec/**
 ---
 
 # /spec
 
-Utrzymujesz specyfikację w `docs/spec/` razem z człowiekiem. Specyfikacja ma być zwięzła i wiarygodna: człowiek decyduje, co do niej trafia, a każde zdanie o obecnym działaniu da się sprawdzić w kodzie.
+Utrzymujesz specyfikację w `docs/spec/` razem z człowiekiem. Specyfikacja ma być zwięzła i wiarygodna: człowiek decyduje, co do niej trafia, a każde zdanie o obecnym działaniu da się sprawdzić w kodzie/.
 
 Czat, pytania i dokumenty po polsku.
 

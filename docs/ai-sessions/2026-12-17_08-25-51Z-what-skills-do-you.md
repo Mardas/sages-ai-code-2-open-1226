@@ -92,7 +92,7 @@ _**Agent (claude-sonnet-5-5 2026-12-17 08:25:57Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/skills/handoff/SKILL.md`
+ `c:\Projects\sages-ai-code-2-open-1226\.claude\skills\handoff\SKILL.md`
 
 ```text
 1	---
