@@ -1,6 +1,15 @@
 # Plan budowy skilla `/implementation`
 
-**Stan:** plan z 2026-12-17, nic jeszcze nie zbudowane.
+**Stan (2026-12-17):** zbudowane na gałęzi `chore/implementation-skill`, kroki 1, 3 i 4. Tryby `check.mjs` sprawdzone na próbnych wejściach.
+
+Do zrobienia:
+
+- commit formatujący i `format: true` w `rules.json` (najlepiej po scaleniu `feature/ulubione-impl`, inaczej konflikty),
+- commit `.claude/settings.json` z sekcją `hooks`,
+- sprawdzenie hooków w żywej sesji i wznowienia z `docs/impl/ulubione.md`,
+- próba na pozostałych AC (krok 5).
+
+Dodane ponad plan: `e2e` odmawia przebiegu przy zajętym porcie 3100, `approve-tests` ma regułę `ask`, `debug.log` w `.gitignore`.
 
 ## Cel
 
@@ -14,7 +23,7 @@ Powtarzalny sposób wdrażania zmiany ze specyfikacji (`docs/spec/zmiany/<zmiana
 | Testy przed commitem | tylko testy w zakresie bieżącego cyklu; pełne na zamknięciu |
 | Tryb `auto` | zatrzymuje się tylko przy problemach |
 | Kontrola plików | przez git |
-| Prettier | proponowany, czeka na zgodę na instalację |
+| Prettier | zainstalowany; formatowanie wyłączone do commita formatującego |
 
 ## Wywołanie i tryby
 
