@@ -236,7 +236,7 @@ Source: https://playwright.dev/docs/auth
 Defines AdminPage and UserPage Page Object Models and extends the test with adminPage and userPage fixtures. Each fixture creates a new browser context using a storage state file (playwright/.auth/admin.json and playwright/.auth/user.json) and closes the context after use. Requires adminStorageState.json and userStorageState.json files created in global setup.
 
 ```TypeScript
-import { test as base, type Page, type Locator } from '@playwright/test';
+import { test as base, type Page, type [REDACTED:generic-password] } from '@playwright/test';
 
 // Page Object Model for the "admin" page.
 // Here you can add locators and helper methods specific to the admin page.
@@ -245,7 +245,7 @@ class AdminPage {
   page: Page;
 
   // Example locator pointing to "Welcome, Admin" greeting.
-  greeting: Locator;
+  greeting: [REDACTED:generic-password];
 
   constructor(page: Page) {
     this.page = page;
@@ -260,7 +260,7 @@ class UserPage {
   page: Page;
 
   // Example locator pointing to "Welcome, User" greeting.
-  greeting: Locator;
+  greeting: [REDACTED:generic-password];
 
   constructor(page: Page) {
     this.page = page;
@@ -459,7 +459,7 @@ _**Agent (claude-sonnet-5-5 2026-12-17 12:53:10Z)**_
  `./e2e/helpers.ts`
 
 ```text
-1	import { expect, type Locator, type Page } from '@playwright/test'
+1	import { expect, type [REDACTED:generic-password], type Page } from '@playwright/test'
 2	
 3	export type Role = 'guest' | 'client'
 4	
@@ -498,7 +498,7 @@ _**Agent (claude-sonnet-5-5 2026-12-17 12:53:10Z)**_
 37	  await expect(cartHeading(page)).toHaveText('Twój koszyk jest pusty')
 38	}
 39	
-40	export async function addToCart(page: Page, role: Role, button: Locator) {
+40	export async function addToCart(page: Page, role: Role, button: [REDACTED:generic-password]) {
 41	  // For a client the add is a server action: wait for it before looking at the cart
 42	  const saved =
 43	    role === 'client'
@@ -1046,7 +1046,7 @@ export const test = base.extend<{ clientPage: Page }>({
 
 ## A11y-first to nie test dostępności
 
-Locatory po rolach wyłapują część braków, np. przycisk bez nazwy. Kontrast i inne reguły WCAG sprawdza `@axe-core/playwright` (nowa zależność), a strukturę strony `toMatchAriaSnapshot()`.
+[REDACTED:generic-password]y po rolach wyłapują część braków, np. przycisk bez nazwy. Kontrast i inne reguły WCAG sprawdza `@axe-core/playwright` (nowa zależność), a strukturę strony `toMatchAriaSnapshot()`.
 
 ## Przy okazji: nieaktualna dokumentacja
 
@@ -2108,3 +2108,871 @@ main
 session-dir commits: 21
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:03Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\e2e\CLAUDE.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:04Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Create branch, stage everything and commit
+
+```bash
+cd "c:/Projects/sages-ai-code-2-open-1226" && git switch -q -c e2e-dobre-praktyki && git add -A && git commit -q -F - <<'EOF'
+Testy e2e: fixtures, selektory po rolach, czekanie na gotowość UI
+
+- karta produktu jako article nazwany nazwą produktu
+- przyciski, koszyk i logowanie sygnalizują gotowość zamiast networkidle
+- fixture z opcją role
+- reguły pisania testów w .claude/rules/e2e.md, import w e2e/CLAUDE.md
+- port testów 3100 w e2e/README.md i CLAUDE.md
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -2 && echo "uncommitted: $(git status --porcelain | wc -l)"
+```
+
+```text
+warning: in the working copy of 'CLAUDE.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/products/ProductCard.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'e2e/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'e2e/helpers.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'e2e/kos10-quantity-limit.spec.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.claude/rules/e2e.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-17_12-53-00Z-jakie-sa-dobre-praktyki.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'e2e/fixtures.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'hooks/useHydrated.ts', LF will be replaced by CRLF the next time Git touches it
+2bafb96 Testy e2e: fixtures, selektory po rolach, czekanie na gotowość UI
+e4fb5c4 Utwórz testy automatyczne na podstawie scenariusza
+uncommitted: 0
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:07Z)**_
+
+Poprawiłem import w [e2e/CLAUDE.md](e2e/CLAUDE.md) na `@../.claude/rules/e2e.md` (Twoje zdanie przed nim zostało) i zrobiłem commit `2bafb96` ze wszystkimi zmianami. Drzewo robocze jest czyste, nic nie wypchnąłem.
+
+- **Gałąź:** commit jest na nowej gałęzi `e2e-dobre-praktyki`, nie na `main`. Żeby go przenieść: `git switch main`, potem `git merge e2e-dobre-praktyki`.
+- **Log sesji:** do commita trafił też nowy plik z `docs/ai-sessions/`, bo prosiłeś o wszystko, a ten katalog był już wcześniej commitowany. Nie czytałem jego treści, więc przejrzyj go przed wypchnięciem.
+
+---
+
+_**User (2026-12-17 13:05:30Z)**_
+
+zmerguj do main
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:31Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Fast-forward main to the feature branch
+
+`cd "c:/Projects/sages-ai-code-2-open-1226" && git switch -q main && git merge -q --ff-only e2e-dobre-praktyki && git log --oneline -2 && git branch --show-current && echo "uncommitted: $(git status --porcelain | wc -l)"`
+
+```text
+Exit code 1
+error: Your local changes to the following files would be overwritten by checkout:
+	docs/ai-sessions/2026-12-17_12-53-00Z-jakie-sa-dobre-praktyki.md
+Please commit your changes or stash them before you switch branches.
+Aborting
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:36Z)**_
+
+<think><details><summary>Thought Process</summary>
+Merge zatrzymał się, bo log sesji w `docs/ai-sessions/` zmienił się po commicie. Przesunę `main` fast-forwardem, żeby log pozostał nietknięty.
+
+</details></think>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Fast-forward main and switch to it
+
+`cd "c:/Projects/sages-ai-code-2-open-1226" && git fetch -q . e2e-dobre-praktyki:main && git switch -q main && git branch --show-current && git log --oneline -2 && echo "uncommitted outside session logs: $(git status --porcelain -- . ':!docs/ai-sessions' | wc -l)"`
+
+```text
+main
+2bafb96 Testy e2e: fixtures, selektory po rolach, czekanie na gotowość UI
+e4fb5c4 Utwórz testy automatyczne na podstawie scenariusza
+uncommitted outside session logs: 0
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:05:39Z)**_
+
+Zmergowałem do `main` (fast-forward do `2bafb96`) i jesteś teraz na `main`. Niczego nie wypchnąłem.
+
+- **Niezacommitowane:** zostaje tylko dalsza część logu sesji w `docs/ai-sessions/`, dopisana po commicie. Jeśli ma trafić do repo, zacommituj ją po zakończeniu sesji.
+- **Gałąź:** `e2e-dobre-praktyki` nadal istnieje. Możesz ją usunąć przez `git branch -d e2e-dobre-praktyki`.
+
+---
+
+_**User (2026-12-17 13:11:25Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\e2e\helpers.ts in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+gdzie są POM?
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:11:29Z)**_
+
+Nie ma ich. Nie utworzyłem żadnego page objectu: wdrażałem punkty 1–3, a POM do nich nie należał. Przy jednym pliku testów uznałem go za zbędny.
+
+Jego rolę pełnią dziś funkcje w [e2e/helpers.ts](e2e/helpers.ts):
+
+| Funkcje | Byłyby w |
+|---|---|
+| `logIn` | `LoginPage` |
+| `openCart`, `emptyCart`, `cartHeading` | `CartPage` |
+| `addTenFromProductPage` | `ProductPage` |
+| `listAddButton` | `ProductListPage`, a docelowo harness karty produktu |
+
+Katalog `e2e/pages/` z [reguł](.claude/rules/e2e.md) to tylko ustalone miejsce na przyszłość, jeszcze nie istnieje. Reguła mówi, żeby dodać page object, gdy te same akcje i locatory są używane w wielu plikach `*.spec.ts`.
+
+Jeśli chcesz mieć POM już teraz, np. jako wzorzec dla kolejnych testów lub do pokazania na warsztacie, mogę wydzielić te cztery klasy, podać je testom jako fixtures i uruchomić testy. Scenariusze i asercje zostaną bez zmian.
+
+---
+
+_**User (2026-12-17 13:11:54Z)**_
+
+wydziel POM w e2e/pages i podaj je testom jako fixtures
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./e2e/helpers.ts`
+
+```text
+1	import { expect, type [REDACTED:generic-password], type Page } from '@playwright/test'
+2	
+3	export type Role = 'guest' | 'client'
+4	
+5	// Product created by prisma/seed.ts
+6	export const PRODUCT_PATH = '/products/tshirt-basictee'
+7	const PRODUCT_NAME = 'T-shirt bawełniany BasicTee'
+8	
+9	// Account created by prisma/seed.ts
+10	const CLIENT = { email: 'test@shopeasy.pl', password: '[REDACTED:generic-password]' }
+11	
+12	export const cartHeading = (page: Page) => page.getByRole('heading', { level: 1 })
+13	
+14	// Add button on the T-shirt card of the product list
+15	export const listAddButton = (page: Page) =>
+16	  page.getByRole('article', { name: PRODUCT_NAME }).getByRole('button', { name: 'Dodaj do koszyka' })
+17	
+18	// The cart page has no heading until the session is known and the cart is loaded
+19	export async function openCart(page: Page) {
+20	  await page.goto('/cart')
+21	  await expect(cartHeading(page)).toBeVisible()
+22	}
+23	
+24	export async function logIn(page: Page) {
+25	  await page.goto('/login')
+26	  const submit = page.getByRole('button', { name: 'Zaloguj się' })
+27	  // Disabled until hydration: typing and submitting earlier would bypass React
+28	  await expect(submit).toBeEnabled()
+29	  await page.getByLabel('E-mail').fill(CLIENT.email)
+30	  await page.getByLabel('Hasło').fill(CLIENT.password)
+31	  await submit.click()
+32	  await page.waitForURL('/')
+33	}
+34	
+35	export async function emptyCart(page: Page) {
+36	  await openCart(page)
+37	  const removeButtons = page.getByRole('button', { name: 'Usuń produkt' })
+38	  for (let left = await removeButtons.count(); left > 0; left--) {
+39	    await removeButtons.first().click()
+40	    await expect(removeButtons).toHaveCount(left - 1)
+41	  }
+42	  await expect(cartHeading(page)).toHaveText('Twój koszyk jest pusty')
+43	}
+44	
+45	export async function addToCart(page: Page, role: Role, button: [REDACTED:generic-password]) {
+46	  // For a client the add is a server action: wait for it before looking at the cart
+47	  const saved =
+48	    role === 'client'
+49	      ? page.waitForResponse((res) => res.request().method() === 'POST' && 'next-action' in res.request().headers())
+50	      : null
+51	  await button.click()
+52	  await saved
+53	}
+54	
+55	export async function addTenFromProductPage(page: Page, role: Role) {
+56	  await page.goto(PRODUCT_PATH)
+57	  const addButton = page.getByRole('button', { name: 'Dodaj do koszyka' })
+58	  // Disabled until the app is ready; a quantity selected earlier could be lost
+59	  await expect(addButton).toBeEnabled()
+60	  await page.getByLabel('Ilość:').selectOption('10')
+61	  await addToCart(page, role, addButton)
+62	  await openCart(page)
+63	  await expect(cartHeading(page)).toHaveText('Koszyk (10 szt.)')
+64	}
+65
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:07Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./e2e/fixtures.ts`
+
+```text
+1	import { test as base } from '@playwright/test'
+2	import { emptyCart, logIn, type Role } from './helpers'
+3	
+4	export const test = base.extend<{ role: Role }>({
+5	  // Choose with test.use({ role: 'client' })
+6	  role: ['guest', { option: true }],
+7	
+8	  // A client starts logged in with an empty cart
+9	  page: async ({ page, role }, provide) => {
+10	    if (role === 'client') {
+11	      await logIn(page)
+12	      await emptyCart(page)
+13	    }
+14	    await provide(page)
+15	  },
+16	})
+17	
+18	export { expect } from '@playwright/test'
+19
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:07Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./e2e/kos10-quantity-limit.spec.ts`
+
+```text
+1	// Acceptance criteria from docs/spec/obszary/koszyk/testy.md (KOS-10: at most 10 pieces)
+2	import { expect, test } from './fixtures'
+3	import {
+4	  PRODUCT_PATH,
+5	  addTenFromProductPage,
+6	  addToCart,
+7	  cartHeading,
+8	  listAddButton,
+9	  openCart,
+10	} from './helpers'
+11	
+12	test('AC-KOS10-2: quantity list offers 1 to 10', async ({ page }) => {
+13	  await page.goto(PRODUCT_PATH)
+14	
+15	  await expect(page.getByLabel('Ilość:').getByRole('option')).toHaveText(
+16	    Array.from({ length: 10 }, (_, i) => String(i + 1)),
+17	  )
+18	})
+19	
+20	for (const role of ['guest', 'client'] as const) {
+21	  test.describe(`KOS-10 as ${role}`, () => {
+22	    test.use({ role })
+23	
+24	    test('AC-KOS10-1: "+" is disabled at 10 pieces', async ({ page }) => {
+25	      await addTenFromProductPage(page, role)
+26	
+27	      await expect(page.getByRole('button', { name: 'Zwiększ ilość' })).toBeDisabled()
+28	    })
+29	
+30	    test(
+31	      'AC-KOS10-3: adding from the list keeps 10 pieces',
+32	      { annotation: { type: 'issue', description: 'BUG-10 in docs/spec/bledy.md' } },
+33	      async ({ page }) => {
+34	        await addTenFromProductPage(page, role)
+35	        await page.goto('/products')
+36	        await addToCart(page, role, listAddButton(page))
+37	        await openCart(page)
+38	        await expect(cartHeading(page)).toHaveText(/^Koszyk \(\d+ szt\.\)$/)
+39	
+40	        // Known bug: called this late so that a broken setup still fails the test.
+41	        // Remove once BUG-10 is fixed (Playwright reports "expected to fail, but passed").
+42	        test.fail(true, 'BUG-10: the list button goes over 10 pieces')
+43	        await expect(cartHeading(page)).toHaveText('Koszyk (10 szt.)')
+44	      },
+45	    )
+46	  })
+47	}
+48
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:08Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/rules/e2e.md`
+
+```text
+1	---
+2	paths:
+3	  - "e2e/**"
+4	  - "playwright.config.ts"
+5	---
+6	
+7	# Testy e2e (Playwright)
+8	
+9	Uruchamianie, porty i bazy: `e2e/README.md`. Tu są zasady pisania kodu testów.
+10	
+11	## Co testować
+12	
+13	- Zachowanie widoczne dla użytkownika. Bez asercji na klasach CSS, stanie Reacta i nazwach funkcji.
+14	- Jeden test = jedno kryterium akceptacji. Nazwa zaczyna się od ID: `AC-KOS10-3: ...`.
+15	- Przez UI przechodź tylko to, co sprawdzasz. Przygotowanie rób najtańszą dostępną drogą.
+16	- Nazwy testów i komentarze po angielsku. Teksty UI w selektorach po polsku, dosłownie.
+17	
+18	## Selektory
+19	
+20	Kolejność: `getByRole` (z `name`) → `getByLabel` → `getByText` → `getByTestId` (ostateczność).
+21	
+22	- Nie używaj selektorów CSS, XPath ani `locator('..')`.
+23	- Elementu nie da się nazwać? Popraw dostępność komponentu (rola, `aria-label`, `aria-labelledby`), nie obchodź tego w teście. To zmiana w aplikacji: powiedz o niej użytkownikowi.
+24	- Powtarzające się elementy zawężaj przez kontener: `getByRole('article', { name }).getByRole('button', ...)`.
+25	
+26	## Czekanie i asercje
+27	
+28	- Asercje web-first: `await expect(locator).toBeVisible()`, nie `expect(await locator.isVisible()).toBe(true)`.
+29	- Zakazane: `waitForTimeout`, `waitForLoadState('networkidle')`.
+30	- Gotowość aplikacji poznawaj po UI: przyciski są wyłączone do czasu gotowości (`isReady` z `useCart`, `useHydrated`).
+31	- Po zapisie przez server action poczekaj na odpowiedź, zanim zmienisz stronę (`addToCart` w `helpers.ts`).
+32	
+33	## Fixtures, helpery, POM
+34	
+35	| Narzędzie | Kiedy |
+36	|---|---|
+37	| Fixture (`e2e/fixtures.ts`) | przygotowanie lub sprzątanie przed i po teście, stan sesji, opcje jak `role` |
+38	| Funkcja w `e2e/helpers.ts` | nazwana akcja lub locator użyty więcej niż raz |
+39	| Page object | strona ma kilka akcji i locatorów używanych w wielu plikach `*.spec.ts` |
+40	| Harness | to samo dla komponentu; dostaje locator nadrzędny, nie `page` |
+41	
+42	- Zacznij od funkcji. Page object twórz dopiero, gdy helpery przestają wystarczać.
+43	- Page object i harness: locatory i akcje, bez asercji biznesowych. Asercje zostają w teście.
+44	- Page objecty udostępniaj testom jako fixtures; pliki w `e2e/pages/`.
+45	- `test` i `expect` importuj z `./fixtures`, nie z `@playwright/test`.
+46	- Drugi argument fixture nazywaj `provide`, nie `use` (ESLint myli `use` z hookiem Reacta).
+47	
+48	## Dane i izolacja
+49	
+50	- Klient w testach to jedno konto z seeda, dlatego `workers: 1`. Nie włączaj równoległości bez osobnych kont.
+51	- Test nie może zależeć od kolejności ani od skutków innego testu.
+52	- Seed działa tylko na bazie testowej (`e2e/start-server.mjs`). Nie kieruj go na `workshop.db`.
+53	
+54	## Fakes
+55	
+56	- Nie podmieniaj własnej aplikacji. Fake tylko dla tego, czego nie kontrolujesz (płatność, e-mail).
+57	- `page.route` widzi tylko żądania z przeglądarki, nie obejmuje server actions po stronie serwera.
+58	- Płatność: `PAYMENT_MOCK_MODE` ustawiane na serwerze. E-maile: `/debug/emails`.
+59	- `page.clock` nie zmienia czasu serwera (TTL sesji, blokada konta).
+60	
+61	## Znane błędy
+62	
+63	- `test.fail(true, 'BUG-nn: ...')` wywołuj po przygotowaniu, tuż przed asercją, która ma nie przejść.
+64	- Po naprawie błędu usuń `test.fail`.
+65	- Nie osłabiaj asercji ani nie pomijaj testu, żeby przeszedł.
+66	
+67	## Zanim uznasz pracę za skończoną
+68	
+69	`npm run lint`, `npm run typecheck`, `npm run test:e2e`.
+70
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:08Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./e2e/README.md`
+
+````text
+1	# Testy e2e (Playwright)
+2	
+3	Testy kryteriów akceptacji z [docs/spec/obszary/](../docs/spec/obszary/). Konfiguracja: [playwright.config.ts](../playwright.config.ts).
+4	
+5	## Uruchomienie
+6	
+7	```sh
+8	npx playwright install chromium        # raz na nowym komputerze
+9	npm run test:e2e                       # wszystkie testy
+10	npx playwright test -g "AC-KOS10-3"    # jedno kryterium
+11	npx playwright test --list             # co jest pokryte
+12	```
+13	
+14	## Serwer i dane
+15	
+16	Testy działają na porcie 3100 (inny wskażesz zmienną `PORT`). Serwer deweloperski na porcie 3000 im nie przeszkadza. Od tego, czy coś już odpowiada na porcie testów, zależy baza:
+17	
+18	| Port 3100 | Serwer | Baza |
+19	|---|---|---|
+20	| zajęty | działający | **ta, której używa serwer**, zwykle `workshop.db` |
+21	| wolny | [start-server.mjs](start-server.mjs): zasiew, build, start | `.workshop/integration.db`, czyszczona przy każdym przebiegu |
+22	
+23	Na działającym serwerze testy klienta **usuwają koszyk konta `test@shopeasy.pl`** i zostawiają w nim produkty. Żeby tego uniknąć, zatrzymaj serwer przed testami.
+24	
+25	## Pliki
+26	
+27	| Plik | Zawartość |
+28	|---|---|
+29	| `*.spec.ts` | testy, jeden plik na regułę |
+30	| [fixtures.ts](fixtures.ts) | `test` z opcją `role`: klient zaczyna zalogowany, z pustym koszykiem |
+31	| [helpers.ts](helpers.ts) | wspólne kroki: logowanie, koszyk, dodawanie produktu |
+32	| [start-server.mjs](start-server.mjs) | przygotowanie bazy testowej i serwera |
+33	
+34	## Pisanie testów
+35	
+36	- Nazwa testu zaczyna się od ID kryterium (`AC-…`).
+37	- `test` i `expect` importuj z `./fixtures`, klienta włączaj przez `test.use({ role: 'client' })`.
+38	- Nie czekaj na `networkidle`. Przyciski są wyłączone, dopóki aplikacja nie jest gotowa; koszyk otwieraj przez `openCart`.
+39	- Dodając produkt jako klient, użyj `addToCart`: czeka na zapis po stronie serwera.
+40	- Testy klienta dzielą jedno konto, dlatego `workers: 1` i opróżnienie koszyka przed testem (fixture).
+41	- Znany błąd: wywołaj `test.fail()` po przygotowaniu, z numerem `BUG-nn`. Popsute przygotowanie nadal wywali test. W raporcie ma znak `x`, ale liczy się jako `passed`. Po naprawie Playwright zgłosi „Expected to fail, but passed”: usuń wtedy `test.fail()`.
+42	- Selektory po rolach i etykietach.
+43	- Nazwy testów i komentarze po angielsku.
+44
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:14Z)**_
+
+Wydzielam cztery page objecty. `addToCart` i dane z seeda zostają w `helpers.ts`, bo korzysta z nich kilka klas.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+// Seed data and steps shared by several page objects
+import type { [REDACTED:generic-password], Page } from '@playwright/test'
+
+export type Role = 'guest' | 'client'
+
+// Product created by prisma/seed.ts
+export const PRODUCT = { path: '/products/tshirt-basictee', name: 'T-shirt bawełniany BasicTee' }
+
+// Account created by prisma/seed.ts
+export const CLIENT = { email: 'test@shopeasy.pl', password: '[REDACTED:generic-password]' }
+
+export async function addToCart(page: Page, role: Role, button: [REDACTED:generic-password]) {
+  // For a client the add is a server action: wait for it before looking at the cart
+  const saved =
+    role === 'client'
+      ? page.waitForResponse((res) => res.request().method() === 'POST' && 'next-action' in res.request().headers())
+      : null
+  await button.click()
+  await saved
+}
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\e2e\helpers.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+import { expect, type [REDACTED:generic-password], type Page } from '@playwright/test'
+
+export class LoginPage {
+  readonly page: Page
+  readonly email: [REDACTED:generic-password]
+  readonly password: [REDACTED:generic-password]
+  readonly submit: [REDACTED:generic-password]
+
+  constructor(page: Page) {
+    this.page = page
+    this.email = page.getByLabel('E-mail')
+    this.password = page.getByLabel('Hasło')
+    this.submit = page.getByRole('button', { name: 'Zaloguj się' })
+  }
+
+  async open() {
+    await this.page.goto('/login')
+    // Disabled until hydration: typing and submitting earlier would bypass React
+    await expect(this.submit).toBeEnabled()
+  }
+
+  async logIn(account: { email: string; password: string }) {
+    await this.open()
+    await this.email.fill(account.email)
+    await this.password.fill(account.password)
+    await this.submit.click()
+    await this.page.waitForURL('/')
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\e2e\pages\login-page.ts (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+import { expect, type [REDACTED:generic-password], type Page } from '@playwright/test'
+
+export class CartPage {
+  readonly page: Page
+  readonly heading: [REDACTED:generic-password]
+  readonly increaseButton: [REDACTED:generic-password]
+  readonly removeButtons: [REDACTED:generic-password]
+
+  constructor(page: Page) {
+    this.page = page
+    this.heading = page.getByRole('heading', { level: 1 })
+    this.increaseButton = page.getByRole('button', { name: 'Zwiększ ilość' })
+    this.removeButtons = page.getByRole('button', { name: 'Usuń produkt' })
+  }
+
+  async open() {
+    await this.page.goto('/cart')
+    // No heading until the session is known and the cart is loaded
+    await expect(this.heading).toBeVisible()
+  }
+
+  async empty() {
+    await this.open()
+    for (let left = await this.removeButtons.count(); left > 0; left--) {
+      await this.removeButtons.first().click()
+      await expect(this.removeButtons).toHaveCount(left - 1)
+    }
+    await expect(this.heading).toHaveText('Twój koszyk jest pusty')
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\e2e\pages\cart-page.ts (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+import { expect, type [REDACTED:generic-password], type Page } from '@playwright/test'
+import { addToCart, PRODUCT, type Role } from '../helpers'
+
+export class ProductPage {
+  readonly page: Page
+  readonly role: Role
+  readonly quantity: [REDACTED:generic-password]
+  readonly quantityOptions: [REDACTED:generic-password]
+  readonly addButton: [REDACTED:generic-password]
+
+  constructor(page: Page, role: Role) {
+    this.page = page
+    this.role = role
+    this.quantity = page.getByLabel('Ilość:')
+    this.quantityOptions = this.quantity.getByRole('option')
+    this.addButton = page.getByRole('button', { name: 'Dodaj do koszyka' })
+  }
+
+  async open(path = PRODUCT.path) {
+    await this.page.goto(path)
+  }
+
+  async add(quantity: number) {
+    // Disabled until the app is ready; a quantity selected earlier could be lost
+    await expect(this.addButton).toBeEnabled()
+    await this.quantity.selectOption(String(quantity))
+    await addToCart(this.page, this.role, this.addButton)
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\e2e\pages\product-page.ts (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+import type { Page } from '@playwright/test'
+import { addToCart, PRODUCT, type Role } from '../helpers'
+
+export class ProductListPage {
+  readonly page: Page
+  readonly role: Role
+
+  constructor(page: Page, role: Role) {
+    this.page = page
+    this.role = role
+  }
+
+  async open() {
+    await this.page.goto('/products')
+  }
+
+  addButton(productName: string) {
+    return this.page.getByRole('article', { name: productName }).getByRole('button', { name: 'Dodaj do koszyka' })
+  }
+
+  async add(productName = PRODUCT.name) {
+    await addToCart(this.page, this.role, this.addButton(productName))
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\e2e\pages\product-list-page.ts (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+import { test as base } from '@playwright/test'
+import { CLIENT, type Role } from './helpers'
+import { CartPage } from './pages/cart-page'
+import { LoginPage } from './pages/login-page'
+import { ProductListPage } from './pages/product-list-page'
+import { ProductPage } from './pages/product-page'
+
+type Fixtures = {
+  role: Role
+  loginPage: LoginPage
+  cartPage: CartPage
+  productPage: ProductPage
+  productListPage: ProductListPage
+}
+
+export const test = base.extend<Fixtures>({
+  // Choose with test.use({ role: 'client' })
+  role: ['guest', { option: true }],
+
+  // A client starts logged in with an empty cart
+  page: async ({ page, role }, provide) => {
+    if (role === 'client') {
+      // Built here: the page object fixtures depend on this one
+      await new LoginPage(page).logIn(CLIENT)
+      await new CartPage(page).empty()
+    }
+    await provide(page)
+  },
+
+  loginPage: async ({ page }, provide) => {
+    await provide(new LoginPage(page))
+  },
+  cartPage: async ({ page }, provide) => {
+    await provide(new CartPage(page))
+  },
+  productPage: async ({ page, role }, provide) => {
+    await provide(new ProductPage(page, role))
+  },
+  productListPage: async ({ page, role }, provide) => {
+    await provide(new ProductListPage(page, role))
+  },
+})
+
+export { expect } from '@playwright/test'
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\e2e\fixtures.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:12:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+// Acceptance criteria from docs/spec/obszary/koszyk/testy.md (KOS-10: at most 10 pieces)
+import { expect, test } from './fixtures'
+import type { CartPage } from './pages/cart-page'
+import type { ProductPage } from './pages/product-page'
+
+// Setup shared by the tests below; fails the test when the cart does not get 10 pieces
+async function addTenPieces(productPage: ProductPage, cartPage: CartPage) {
+  await productPage.open()
+  await productPage.add(10)
+  await cartPage.open()
+  await expect(cartPage.heading).toHaveText('Koszyk (10 szt.)')
+}
+
+test('AC-KOS10-2: quantity list offers 1 to 10', async ({ productPage }) => {
+  await productPage.open()
+
+  await expect(productPage.quantityOptions).toHaveText(Array.from({ length: 10 }, (_, i) => String(i + 1)))
+})
+
+for (const role of ['guest', 'client'] as const) {
+  test.describe(`KOS-10 as ${role}`, () => {
+    test.use({ role })
+
+    test('AC-KOS10-1: "+" is disabled at 10 pieces', async ({ productPage, cartPage }) => {
+      await addTenPieces(productPage, cartPage)
+
+      await expect(cartPage.increaseButton).toBeDisabled()
+    })
+
+    test(
+      'AC-KOS10-3: adding from the list keeps 10 pieces',
+      { annotation: { type: 'issue', description: 'BUG-10 in docs/spec/bledy.md' } },
+      async ({ productPage, productListPage, cartPage }) => {
+        await addTenPieces(productPage, cartPage)
+        await productListPage.open()
+        await productListPage.add()
+        await cartPage.open()
+        await expect(cartPage.heading).toHaveText(/^Koszyk \(\d+ szt\.\)$/)
+
+        // Known bug: called this late so that a broken setup still fails the test.
+        // Remove once BUG-10 is fixed (Playwright reports "expected to fail, but passed").
+        test.fail(true, 'BUG-10: the list button goes over 10 pieces')
+        await expect(cartPage.heading).toHaveText('Koszyk (10 szt.)')
+      },
+    )
+  })
+}
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\e2e\kos10-quantity-limit.spec.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:14:03Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Update docs, then run lint, type check and tests
+
+```bash
+cd "c:/Projects/sages-ai-code-2-open-1226" && cat > /tmp/docs.py <<'EOF'
+def sub(path, old, new):
+    data = open(path, 'rb').read().decode('utf-8')
+    if '\r\n' in data:
+        old, new = old.replace('\n', '\r\n'), new.replace('\n', '\r\n')
+    assert data.count(old) == 1, (path, old, data.count(old))
+    open(path, 'wb').write(data.replace(old, new).encode('utf-8'))
+
+rules = '.claude/rules/e2e.md'
+sub(rules, "(`addToCart` w `helpers.ts`)", "(`addToCart` w `helpers.ts`, używany przez page objecty)")
+sub(rules, """| Funkcja w `e2e/helpers.ts` | nazwana akcja lub locator użyty więcej niż raz |
+| Page object | strona ma kilka akcji i locatorów używanych w wielu plikach `*.spec.ts` |
+| Harness | to samo dla komponentu; dostaje locator nadrzędny, nie `page` |
+
+- Zacznij od funkcji. Page object twórz dopiero, gdy helpery przestają wystarczać.
+""", """| Page object (`e2e/pages/`) | locatory i akcje jednej strony |
+| Harness | to samo dla komponentu powtarzanego na stronach; dostaje locator nadrzędny, nie `page` |
+| Funkcja w `e2e/helpers.ts` | krok wspólny dla kilku page objectów i dane z seeda |
+
+- Test nie buduje locatorów sam: bierze je z page objectu. Brakuje strony? Dodaj klasę i fixture.
+""")
+sub(rules, "- Page objecty udostępniaj testom jako fixtures; pliki w `e2e/pages/`.\n",
+    "- Page objecty udostępniaj testom jako fixtures; jeden plik na klasę, np. `cart-page.ts`.\n- [REDACTED:generic-password]y jako pola `readonly` (z parametrem: metoda). Czekanie na gotowość strony należy do page objectu.\n")
+
+md = 'e2e/README.md'
+sub(md, "| [fixtures.ts](fixtures.ts) | `test` z opcją `role`: klient zaczyna zalogowany, z pustym koszykiem |\n| [helpers.ts](helpers.ts) | wspólne kroki: logowanie, koszyk, dodawanie produktu |\n",
+    "| [fixtures.ts](fixtures.ts) | `test` z page objectami i opcją `role`: klient zaczyna zalogowany, z pustym koszykiem |\n| [pages/](pages/) | page objecty: logowanie, koszyk, produkt, lista produktów |\n| [helpers.ts](helpers.ts) | dane z seeda i dodawanie do koszyka |\n")
+sub(md, "koszyk otwieraj przez `openCart`.", "stronę otwieraj przez `open()` jej page objectu.")
+sub(md, "- Dodając produkt jako klient, użyj `addToCart`: czeka na zapis po stronie serwera.\n",
+    "- Produkt dodawaj przez `add()` page objectu: dla klienta czeka na zapis po stronie serwera.\n")
+print('ok')
+EOF
+PYTHONUTF8=1 python /tmp/docs.py && rm /tmp/docs.py && npm run lint 2>&1 | tail -15 && npm run typecheck 2>&1 | tail -10 && npx playwright test --repeat-each=3 2>&1 | tail -25
+```
+
+```text
+ok
+
+> shopeasy-devs@0.1.0 lint
+> eslint
+
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+[WebServer] Loaded Prisma config from prisma.config.ts.
+[WebServer] 
+[WebServer] Prisma schema loaded from prisma\schema.prisma.
+
+Running 15 tests using 1 worker
+
+  ok  1 [chromium] › e2e\kos10-quantity-limit.spec.ts:14:5 › AC-KOS10-2: quantity list offers 1 to 10 (431ms)
+  ok  2 [chromium] › e2e\kos10-quantity-limit.spec.ts:24:9 › KOS-10 as guest › AC-KOS10-1: "+" is disabled at 10 pieces (803ms)
+  x   3 [chromium] › e2e\kos10-quantity-limit.spec.ts:30:9 › KOS-10 as guest › AC-KOS10-3: adding from the list keeps 10 pieces (6.0s)
+  ok  4 [chromium] › e2e\kos10-quantity-limit.spec.ts:24:9 › KOS-10 as client › AC-KOS10-1: "+" is disabled at 10 pieces (1.4s)
+  x   5 [chromium] › e2e\kos10-quantity-limit.spec.ts:30:9 › KOS-10 as client › AC-KOS10-3: adding from the list keeps 10 pieces (6.7s)
+  ok  6 [chromium] › e2e\kos10-quantity-limit.spec.ts:14:5 › AC-KOS10-2: quantity list offers 1 to 10 (407ms)
+  ok  7 [chromium] › e2e\kos10-quantity-limit.spec.ts:24:9 › KOS-10 as guest › AC-KOS10-1: "+" is disabled at 10 pieces (636ms)
+  x   8 [chromium] › e2e\kos10-quantity-limit.spec.ts:30:9 › KOS-10 as guest › AC-KOS10-3: adding from the list keeps 10 pieces (5.9s)
+  ok  9 [chromium] › e2e\kos10-quantity-limit.spec.ts:24:9 › KOS-10 as client › AC-KOS10-1: "+" is disabled at 10 pieces (1.4s)
+  x  10 [chromium] › e2e\kos10-quantity-limit.spec.ts:30:9 › KOS-10 as client › AC-KOS10-3: adding from the list keeps 10 pieces (6.9s)
+  ok 11 [chromium] › e2e\kos10-quantity-limit.spec.ts:14:5 › AC-KOS10-2: quantity list offers 1 to 10 (376ms)
+  ok 12 [chromium] › e2e\kos10-quantity-limit.spec.ts:24:9 › KOS-10 as guest › AC-KOS10-1: "+" is disabled at 10 pieces (872ms)
+  x  13 [chromium] › e2e\kos10-quantity-limit.spec.ts:30:9 › KOS-10 as guest › AC-KOS10-3: adding from the list keeps 10 pieces (6.1s)
+  ok 14 [chromium] › e2e\kos10-quantity-limit.spec.ts:24:9 › KOS-10 as client › AC-KOS10-1: "+" is disabled at 10 pieces (1.2s)
+  x  15 [chromium] › e2e\kos10-quantity-limit.spec.ts:30:9 › KOS-10 as client › AC-KOS10-3: adding from the list keeps 10 pieces (6.7s)
+
+  15 passed (1.2m)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 13:14:08Z)**_
+
+Page objecty są w `e2e/pages/`, a testy dostają je jako fixtures. Lint i typecheck przechodzą, a testy dały 15/15 (każdy trzy razy, w tym oczekiwane porażki przez BUG-10).
+
+| Fixture | Plik | Zawiera |
+|---|---|---|
+| `loginPage` | [login-page.ts](e2e/pages/login-page.ts) | `open`, `logIn` |
+| `cartPage` | [cart-page.ts](e2e/pages/cart-page.ts) | `open`, `empty`, nagłówek, „+”, usuwanie |
+| `productPage` | [product-page.ts](e2e/pages/product-page.ts) | `open`, `add(quantity)`, lista ilości |
+| `productListPage` | [product-list-page.ts](e2e/pages/product-list-page.ts) | `open`, `add(productName)`, przycisk na karcie |
+
+- **Testy:** [spec](e2e/kos10-quantity-limit.spec.ts) nie buduje już locatorów ani nie przekazuje `role`. Scenariusze i asercje są te same.
+- **Asercje:** przygotowanie „10 sztuk w koszyku” zostało w specu jako `addTenPieces`, bo zawiera asercję biznesową. W page objectach jest tylko czekanie na gotowość i na skutek akcji.
+- **Helpery:** w [helpers.ts](e2e/helpers.ts) zostały dane z seeda i `addToCart`.
+- **Reguły i README:** POM jest teraz przyjętą konwencją, a nie opcją na później. Zaktualizowałem [e2e.md](.claude/rules/e2e.md) i [e2e/README.md](e2e/README.md).
+- **Harness:** nie dodałem osobnego dla karty produktu. Używa jej tylko jedna metoda w `ProductListPage`.
+
+Zmiany są na `main` i nie są jeszcze zacommitowane.
+
+---
+
+_**User (2026-12-17 13:14:28Z)**_
+
+zrób commit wraz z docs i ai-sessions!

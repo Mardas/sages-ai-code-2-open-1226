@@ -28,20 +28,21 @@ Kolejność: `getByRole` (z `name`) → `getByLabel` → `getByText` → `getByT
 - Asercje web-first: `await expect(locator).toBeVisible()`, nie `expect(await locator.isVisible()).toBe(true)`.
 - Zakazane: `waitForTimeout`, `waitForLoadState('networkidle')`.
 - Gotowość aplikacji poznawaj po UI: przyciski są wyłączone do czasu gotowości (`isReady` z `useCart`, `useHydrated`).
-- Po zapisie przez server action poczekaj na odpowiedź, zanim zmienisz stronę (`addToCart` w `helpers.ts`).
+- Po zapisie przez server action poczekaj na odpowiedź, zanim zmienisz stronę (`addToCart` w `helpers.ts`, używany przez page objecty).
 
 ## Fixtures, helpery, POM
 
 | Narzędzie | Kiedy |
 |---|---|
 | Fixture (`e2e/fixtures.ts`) | przygotowanie lub sprzątanie przed i po teście, stan sesji, opcje jak `role` |
-| Funkcja w `e2e/helpers.ts` | nazwana akcja lub locator użyty więcej niż raz |
-| Page object | strona ma kilka akcji i locatorów używanych w wielu plikach `*.spec.ts` |
-| Harness | to samo dla komponentu; dostaje locator nadrzędny, nie `page` |
+| Page object (`e2e/pages/`) | locatory i akcje jednej strony |
+| Harness | to samo dla komponentu powtarzanego na stronach; dostaje locator nadrzędny, nie `page` |
+| Funkcja w `e2e/helpers.ts` | krok wspólny dla kilku page objectów i dane z seeda |
 
-- Zacznij od funkcji. Page object twórz dopiero, gdy helpery przestają wystarczać.
+- Test nie buduje locatorów sam: bierze je z page objectu. Brakuje strony? Dodaj klasę i fixture.
 - Page object i harness: locatory i akcje, bez asercji biznesowych. Asercje zostają w teście.
-- Page objecty udostępniaj testom jako fixtures; pliki w `e2e/pages/`.
+- Page objecty udostępniaj testom jako fixtures; jeden plik na klasę, np. `cart-page.ts`.
+- Locatory jako pola `readonly` (z parametrem: metoda). Czekanie na gotowość strony należy do page objectu.
 - `test` i `expect` importuj z `./fixtures`, nie z `@playwright/test`.
 - Drugi argument fixture nazywaj `provide`, nie `use` (ESLint myli `use` z hookiem Reacta).
 

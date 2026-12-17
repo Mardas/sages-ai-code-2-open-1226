@@ -27,16 +27,17 @@ Na działającym serwerze testy klienta **usuwają koszyk konta `test@shopeasy.p
 | Plik | Zawartość |
 |---|---|
 | `*.spec.ts` | testy, jeden plik na regułę |
-| [fixtures.ts](fixtures.ts) | `test` z opcją `role`: klient zaczyna zalogowany, z pustym koszykiem |
-| [helpers.ts](helpers.ts) | wspólne kroki: logowanie, koszyk, dodawanie produktu |
+| [fixtures.ts](fixtures.ts) | `test` z page objectami i opcją `role`: klient zaczyna zalogowany, z pustym koszykiem |
+| [pages/](pages/) | page objecty: logowanie, koszyk, produkt, lista produktów |
+| [helpers.ts](helpers.ts) | dane z seeda i dodawanie do koszyka |
 | [start-server.mjs](start-server.mjs) | przygotowanie bazy testowej i serwera |
 
 ## Pisanie testów
 
 - Nazwa testu zaczyna się od ID kryterium (`AC-…`).
 - `test` i `expect` importuj z `./fixtures`, klienta włączaj przez `test.use({ role: 'client' })`.
-- Nie czekaj na `networkidle`. Przyciski są wyłączone, dopóki aplikacja nie jest gotowa; koszyk otwieraj przez `openCart`.
-- Dodając produkt jako klient, użyj `addToCart`: czeka na zapis po stronie serwera.
+- Nie czekaj na `networkidle`. Przyciski są wyłączone, dopóki aplikacja nie jest gotowa; stronę otwieraj przez `open()` jej page objectu.
+- Produkt dodawaj przez `add()` page objectu: dla klienta czeka na zapis po stronie serwera.
 - Testy klienta dzielą jedno konto, dlatego `workers: 1` i opróżnienie koszyka przed testem (fixture).
 - Znany błąd: wywołaj `test.fail()` po przygotowaniu, z numerem `BUG-nn`. Popsute przygotowanie nadal wywali test. W raporcie ma znak `x`, ale liczy się jako `passed`. Po naprawie Playwright zgłosi „Expected to fail, but passed”: usuń wtedy `test.fail()`.
 - Selektory po rolach i etykietach.
