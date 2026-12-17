@@ -1,0 +1,8 @@
+components/ui/
+lib/generated/
+.next/
+.claude/
+docs/
+*.md
+package-lock.json
+next-env.d.ts
