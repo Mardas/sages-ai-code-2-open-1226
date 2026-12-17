@@ -38,5 +38,6 @@ https://github.com/cursor/plugins/blob/main/pstack/skills/principle-make-operati
 
 https://github.com/obra/superpowers/tree/main/skills/brainstorming 
 
-
+KOnfiguracja SKILLA 
+https://code.claude.com/docs/en/skills#frontmatter-reference
 
