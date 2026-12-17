@@ -9,14 +9,14 @@ import { CartSummary } from '@/components/cart/CartSummary'
 import { buttonVariants } from '@/components/ui/button'
 
 export default function CartPage() {
-  const { items, total, count, loading, error, removeItem, updateQty, formatPrice } = useCart()
+  const { items, total, count, loading, isReady, error, removeItem, updateQty, formatPrice } = useCart()
 
   // Rehydrate Zustand persist store on client mount
   useEffect(() => {
     useCartStore.persist.rehydrate()
   }, [])
 
-  if (loading) {
+  if (!isReady || loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
         <p className="text-gray-500">Ładowanie koszyka...</p>

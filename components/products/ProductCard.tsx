@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useCart } from '@/hooks/useCart'
@@ -23,7 +23,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { addItem, loading, error, clearError } = useCart()
+  const { addItem, loading, isReady, error, clearError } = useCart()
+  const nameId = useId()
 
   useEffect(() => {
     if (error) {
@@ -46,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <div className="group rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+    <article aria-labelledby={nameId} className="group rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
       <Link href={`/products/${product.slug}`} className="block">
         <div className="aspect-square overflow-hidden bg-gray-100">
           <Image
@@ -66,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.category.name}
           </Badge>
           <Link href={`/products/${product.slug}`}>
-            <h3 className="font-semibold text-gray-900 hover:text-blue-600 transition-colors line-clamp-2">
+            <h3 id={nameId} className="font-semibold text-gray-900 hover:text-blue-600 transition-colors line-clamp-2">
               {product.name}
             </h3>
           </Link>
@@ -88,13 +89,13 @@ export function ProductCard({ product }: ProductCardProps) {
           <Button
             size="sm"
             className="w-full"
-            disabled={loading}
+            disabled={loading || !isReady}
             onClick={handleAddToCart}
           >
             {loading ? 'Dodawanie…' : 'Dodaj do koszyka'}
           </Button>
         )}
       </div>
-    </div>
+    </article>
   )
 }

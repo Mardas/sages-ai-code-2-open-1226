@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { LoginSchema, type LoginInput } from '@/lib/validations/auth'
+import { useHydrated } from '@/hooks/useHydrated'
 
 function LoginForm() {
   const router = useRouter()
@@ -15,6 +16,7 @@ function LoginForm() {
 
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+  const hydrated = useHydrated()
 
   const {
     register,
@@ -100,7 +102,7 @@ function LoginForm() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={!hydrated || loading}
           className="w-full rounded-md bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {loading ? 'Logowanie…' : 'Zaloguj się'}

@@ -20,7 +20,10 @@ export type CartLineItem = {
 }
 
 export function useCart() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  // null until the session check answers
+  const [session, setSession] = useState<boolean | null>(null)
+  const isLoggedIn = session === true
+  const [dbCartLoaded, setDbCartLoaded] = useState(false)
   const [dbItems, setDbItems] = useState<CartLineItem[]>([])
   const [loadingDb, setLoadingDb] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -38,8 +41,12 @@ export function useCart() {
     let active = true
     fetch('/api/auth/session', { cache: 'no-store' })
       .then((res) => res.json())
-      .then((session) => { if (active) setIsLoggedIn(!!session.user) })
-      .catch(() => { if (active) setError('Nie udało się sprawdzić sesji. Odśwież stronę.') })
+      .then((data) => { if (active) setSession(!!data.user) })
+      .catch(() => {
+        if (!active) return
+        setSession(false)
+        setError('Nie udało się sprawdzić sesji. Odśwież stronę.')
+      })
     return () => { active = false }
   }, [])
 
@@ -63,6 +70,7 @@ export function useCart() {
       setError('Nie udało się pobrać koszyka. Odśwież stronę.')
     } finally {
       setLoadingDb(false)
+      setDbCartLoaded(true)
     }
   }, [])
 
@@ -77,9 +85,16 @@ export function useCart() {
       }
       if (active) await fetchDbCart()
     }
-    load().catch(() => { if (active) setError('Nie udało się połączyć koszyka. Odśwież stronę.') })
+    load().catch(() => {
+      if (!active) return
+      setDbCartLoaded(true)
+      setError('Nie udało się połączyć koszyka. Odśwież stronę.')
+    })
     return () => { active = false }
   }, [isLoggedIn, fetchDbCart])
+
+  // True once the session is known and, for a client, the cart has been fetched
+  const isReady = session !== null && (!isLoggedIn || dbCartLoaded)
 
   // Unifikacja — zwróć właściwe items w zależności od stanu logowania
   const items: CartLineItem[] = isLoggedIn ? dbItems : guestItems
@@ -150,6 +165,7 @@ export function useCart() {
     error,
     clearError: () => setError(null),
     isLoggedIn,
+    isReady,
     addItem,
     removeItem,
     updateQty,

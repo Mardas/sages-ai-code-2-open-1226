@@ -1,18 +1,16 @@
 // Acceptance criteria from docs/spec/obszary/koszyk/testy.md (KOS-10: at most 10 pieces)
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import {
   PRODUCT_PATH,
   addTenFromProductPage,
   addToCart,
   cartHeading,
-  emptyCart,
   listAddButton,
-  logIn,
-  openPage,
+  openCart,
 } from './helpers'
 
 test('AC-KOS10-2: quantity list offers 1 to 10', async ({ page }) => {
-  await openPage(page, PRODUCT_PATH)
+  await page.goto(PRODUCT_PATH)
 
   await expect(page.getByLabel('Ilość:').getByRole('option')).toHaveText(
     Array.from({ length: 10 }, (_, i) => String(i + 1)),
@@ -21,12 +19,7 @@ test('AC-KOS10-2: quantity list offers 1 to 10', async ({ page }) => {
 
 for (const role of ['guest', 'client'] as const) {
   test.describe(`KOS-10 as ${role}`, () => {
-    test.beforeEach(async ({ page }) => {
-      if (role === 'client') {
-        await logIn(page)
-        await emptyCart(page)
-      }
-    })
+    test.use({ role })
 
     test('AC-KOS10-1: "+" is disabled at 10 pieces', async ({ page }) => {
       await addTenFromProductPage(page, role)
@@ -39,9 +32,9 @@ for (const role of ['guest', 'client'] as const) {
       { annotation: { type: 'issue', description: 'BUG-10 in docs/spec/bledy.md' } },
       async ({ page }) => {
         await addTenFromProductPage(page, role)
-        await openPage(page, '/products')
+        await page.goto('/products')
         await addToCart(page, role, listAddButton(page))
-        await openPage(page, '/cart')
+        await openCart(page)
         await expect(cartHeading(page)).toHaveText(/^Koszyk \(\d+ szt\.\)$/)
 
         // Known bug: called this late so that a broken setup still fails the test.

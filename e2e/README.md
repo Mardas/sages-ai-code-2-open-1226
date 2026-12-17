@@ -13,11 +13,11 @@ npx playwright test --list             # co jest pokryte
 
 ## Serwer i dane
 
-Testy działają na porcie 3000. Od tego, czy coś już tam odpowiada, zależy baza:
+Testy działają na porcie 3100 (inny wskażesz zmienną `PORT`). Serwer deweloperski na porcie 3000 im nie przeszkadza. Od tego, czy coś już odpowiada na porcie testów, zależy baza:
 
-| Port 3000 | Serwer | Baza |
+| Port 3100 | Serwer | Baza |
 |---|---|---|
-| zajęty (np. `npm run dev`) | działający | **ta, której używa serwer**, zwykle `workshop.db` |
+| zajęty | działający | **ta, której używa serwer**, zwykle `workshop.db` |
 | wolny | [start-server.mjs](start-server.mjs): zasiew, build, start | `.workshop/integration.db`, czyszczona przy każdym przebiegu |
 
 Na działającym serwerze testy klienta **usuwają koszyk konta `test@shopeasy.pl`** i zostawiają w nim produkty. Żeby tego uniknąć, zatrzymaj serwer przed testami.
@@ -27,15 +27,17 @@ Na działającym serwerze testy klienta **usuwają koszyk konta `test@shopeasy.p
 | Plik | Zawartość |
 |---|---|
 | `*.spec.ts` | testy, jeden plik na regułę |
+| [fixtures.ts](fixtures.ts) | `test` z opcją `role`: klient zaczyna zalogowany, z pustym koszykiem |
 | [helpers.ts](helpers.ts) | wspólne kroki: logowanie, koszyk, dodawanie produktu |
 | [start-server.mjs](start-server.mjs) | przygotowanie bazy testowej i serwera |
 
 ## Pisanie testów
 
 - Nazwa testu zaczyna się od ID kryterium (`AC-…`).
-- Stronę otwieraj przez `openPage`. Aplikacja poznaje sesję dopiero po załadowaniu, więc wcześniejsze kliknięcie działa jak kliknięcie gościa.
+- `test` i `expect` importuj z `./fixtures`, klienta włączaj przez `test.use({ role: 'client' })`.
+- Nie czekaj na `networkidle`. Przyciski są wyłączone, dopóki aplikacja nie jest gotowa; koszyk otwieraj przez `openCart`.
 - Dodając produkt jako klient, użyj `addToCart`: czeka na zapis po stronie serwera.
-- Testy klienta dzielą jedno konto, dlatego `workers: 1` i opróżnienie koszyka przed testem.
+- Testy klienta dzielą jedno konto, dlatego `workers: 1` i opróżnienie koszyka przed testem (fixture).
 - Znany błąd: wywołaj `test.fail()` po przygotowaniu, z numerem `BUG-nn`. Popsute przygotowanie nadal wywali test. W raporcie ma znak `x`, ale liczy się jako `passed`. Po naprawie Playwright zgłosi „Expected to fail, but passed”: usuń wtedy `test.fail()`.
 - Selektory po rolach i etykietach.
 - Nazwy testów i komentarze po angielsku.

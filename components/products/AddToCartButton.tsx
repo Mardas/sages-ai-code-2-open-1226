@@ -20,7 +20,7 @@ interface AddToCartButtonProps {
 
 export function AddToCartButton({ product }: AddToCartButtonProps) {
   const [qty, setQty] = useState(1)
-  const { addItem, loading, error, clearError } = useCart()
+  const { addItem, loading, isReady, error, clearError } = useCart()
 
   if (product.stock === 0) {
     return (
@@ -69,7 +69,7 @@ export function AddToCartButton({ product }: AddToCartButtonProps) {
       <Button
         size="lg"
         className="w-full"
-        disabled={loading}
+        disabled={loading || !isReady}
         onClick={handleAdd}
       >
         {loading ? 'Dodawanie…' : 'Dodaj do koszyka'}
