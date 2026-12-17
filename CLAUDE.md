@@ -37,12 +37,13 @@ npm run dev              # http://localhost:3000
 npm run build && npm start
 npm run lint             # ESLint (flat config: next core-web-vitals + ts)
 npm run typecheck        # tsc --noEmit
+npm run test:e2e         # Playwright (chromium), port 3000; baza zależy od serwera (e2e/README.md)
 npm run seed             # tylko pusta baza (wymaga WORKSHOP_MODE=true i DATABASE_URL=file:./workshop.db)
 npx prisma generate      # po zmianie prisma/schema.prisma
 npx prisma db push       # brak migracji: schemat -> baza
 ```
 
-Testy: **brak** test runnera i testów. `playwright` jest w devDependencies, ale nie ma `playwright.config` ani testów. Pojedynczego testu uruchomić się nie da. Przed dodaniem testów zapytaj użytkownika, który runner wybrać.
+Testy: tylko e2e w `e2e/` (`@playwright/test`, jeden projekt `chromium`). Pojedyncze kryterium: `npx playwright test -g "AC-KOS10-3"`. Instrukcje: `e2e/README.md`. Testów jednostkowych brak; przed ich dodaniem zapytaj użytkownika, który runner wybrać.
 
 ## Architektura (big picture)
 
