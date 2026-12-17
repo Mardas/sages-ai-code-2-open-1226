@@ -2,6 +2,7 @@ components/ui/
 lib/generated/
 .next/
 .claude/
+.playwright-mcp/
 docs/
 *.md
 package-lock.json

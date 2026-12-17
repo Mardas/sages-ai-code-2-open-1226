@@ -81,15 +81,18 @@ Hooki z `.claude/settings.json` wywołują `.claude/hooks/check.mjs`:
 | Kiedy | Co |
 |---|---|
 | po edycji pliku kodu | ESLint tego pliku; przypomnienie po zmianie schematu |
-| koniec tury | ESLint i typecheck zmienionego kodu (Prettier, gdy `format: true` w `rules.json`) |
+| koniec tury | ESLint i typecheck zmienionego kodu |
 | `git commit` | zakazane i chronione pliki, zmienione zatwierdzone testy, brak zielonych testów |
 
 Ty wywołujesz:
 
 ```sh
+node .claude/hooks/check.mjs format                           # Prettier na niezacommitowanym kodzie
 node .claude/hooks/check.mjs e2e -g "AC-KON09-1|AC-KON09-2"   # testy cyklu; zapisuje znacznik
 node .claude/hooks/check.mjs e2e                              # pełny przebieg
 node .claude/hooks/check.mjs approve-tests e2e/<plik>.spec.ts # po akceptacji testów
 ```
+
+Prettiera uruchamia tylko ten skill, nie hooki. Przepisuje całe pliki, więc przy pierwszym dotknięciu pliku w commicie cyklu pojawią się też zmiany stylu.
 
 Odmowy lub pytania hooka nie omijaj inną drogą. Powiedz, co zgłosił, i popraw przyczynę albo zapytaj.

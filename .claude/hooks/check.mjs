@@ -3,6 +3,7 @@
 //   node .claude/hooks/check.mjs file            PostToolUse hook (hook JSON on stdin)
 //   node .claude/hooks/check.mjs stop            Stop hook (hook JSON on stdin)
 //   node .claude/hooks/check.mjs commit          PreToolUse hook for Bash/PowerShell (hook JSON on stdin)
+//   node .claude/hooks/check.mjs format          run Prettier on uncommitted code files (called by the skill only)
 //   node .claude/hooks/check.mjs e2e [pw args]   run Playwright and remember the tested code state
 //   node .claude/hooks/check.mjs approve-tests <spec...>  remember specs approved in the RED phase
 //
@@ -103,10 +104,21 @@ function fail(message, code = 2) {
   process.exitCode = code;
 }
 
-function formatFiles(files) {
-  const targets = files.filter((file) => exists(file) && hasExtension(file, rules.formatExtensions));
-  if (!rules.format || targets.length === 0) return { ok: true, output: "" };
-  return run("prettier", ["--write", "--log-level", "warn", ...targets]);
+// Not part of any hook: other sessions and manual edits in this directory must stay as written
+function formatChanged() {
+  const targets = changedFiles().filter(
+    (file) => isCode(file) && exists(file) && hasExtension(file, rules.formatExtensions),
+  );
+  if (targets.length === 0) {
+    console.log("Brak zmienionych plików do formatowania.");
+    return;
+  }
+  const result = run("prettier", ["--write", "--list-different", ...targets]);
+  if (!result.ok) {
+    fail(`Prettier:\n${result.output}`, 1);
+    return;
+  }
+  console.log(result.output ? `Sformatowane:\n${result.output}` : "Zmienione pliki są już sformatowane.");
 }
 
 function checkFile() {
@@ -141,9 +153,6 @@ function checkStop() {
   if (fresh.length === 0) return;
 
   const problems = [];
-  const format = formatFiles(fresh);
-  if (!format.ok) problems.push(`Prettier:\n${format.output}`);
-
   const lintable = fresh.filter((file) => exists(file) && hasExtension(file, rules.lintExtensions));
   if (lintable.length > 0) {
     const lint = run("eslint", ["--no-warn-ignored", ...lintable]);
@@ -220,19 +229,6 @@ function checkCommit() {
     return;
   }
 
-  if (rules.format) {
-    const targets = staged.filter(
-      (file) => isCode(file) && exists(file) && hasExtension(file, rules.formatExtensions),
-    );
-    if (targets.length > 0) {
-      const check = run("prettier", ["--check", ...targets]);
-      if (!check.ok) {
-        decide("deny", `Pliki niesformatowane, uruchom prettier --write i dodaj je ponownie:\n${check.output}`);
-        return;
-      }
-    }
-  }
-
   const reasons = [];
   const state = readState();
 
@@ -275,12 +271,6 @@ async function runE2e(args) {
     return;
   }
 
-  const format = formatFiles(changedFiles().filter(isCode));
-  if (!format.ok) {
-    fail(`Prettier:\n${format.output}`, 1);
-    return;
-  }
-
   const before = treeHash();
   const result = run("playwright", ["test", ...args], { inherit: true });
   const state = readState();
@@ -316,6 +306,7 @@ const modes = {
   file: checkFile,
   stop: checkStop,
   commit: checkCommit,
+  format: formatChanged,
   e2e: runE2e,
   "approve-tests": approveTests,
 };
