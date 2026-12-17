@@ -29,3 +29,8 @@ Ctrl Shift + P
 
 # GIT 
 https://github.com/ev45ive/sages-ai-code-2-open-1226.git
+
+
+# SKILLs
+npx skills add https://github.com/mattpocock/skills --skill handoff
+
