@@ -34,3 +34,9 @@ https://github.com/ev45ive/sages-ai-code-2-open-1226.git
 # SKILLs
 npx skills add https://github.com/mattpocock/skills --skill handoff
 
+https://github.com/cursor/plugins/blob/main/pstack/skills/principle-make-operations-idempotent/SKILL.md 
+
+https://github.com/obra/superpowers/tree/main/skills/brainstorming 
+
+
+
