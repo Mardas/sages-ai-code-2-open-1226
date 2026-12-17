@@ -3388,3 +3388,516 @@ Szablony i pilotaż obszaru `konto` są w `docs/spec/`. Kodu nie zmieniałem.
 - **Pytania Q1–Q5** na końcu [biznes.md](docs/spec/obszary/konto/biznes.md), np. czy aktywność ma przedłużać sesję (dziś wygasa po 30 minutach, także w trakcie zamawiania).
 
 Po Twoich uwagach do układu można przejść do następnego obszaru. Proponuję checkout.
+
+---
+
+_**User (2026-12-17 09:33:07Z)**_
+
+zaplanujmy skill, który będzie pozwalał nam pracować nad specyfikacją
+
+- wybieramy perspektywę - wymagania / scenariusze / technologia
+- jeden obszar na raz, ew. linki/powiązania/todo etc do powiązanych obszarów
+- odzielamy dokumentowanie as-is,  ulepszanie spec (luki, bugi, etc.), oraz planowanie nowych funkcji to-be  i analiza impact 
+- po wyborze roli i obszaru powstaje plik sledzenia progress w którym po każdym kroku agent zapisuje postępy w tabelce ze statusem emoji
+- na różnych poziomach interaktywności/automatycznośći 
+    -  A. agent robi etapami analizy i proponuje zmiany w dokumentach
+    - B. interaktywne 
+        - agent proponuje, 
+        - człowiek wybiera (askquestions) kierunek/zakres, 
+        - agent proponuje, 
+        - człowiek akceptuje 
+        - lub wybiera tymczasowy plik wyjaśnienia w którym agent opisuje dokłądniej problem, decyzje do podjęcia, wpływ, alternatwy itp. z diagramami 
+        - powtarzamy aż wszystko jasne lub zatrzymujemy
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:11Z)**_
+
+Najpierw sprawdzę istniejący skill `analiza`, bo ma już bramki, plik śledzenia i wznowienie, więc może da się część przejąć.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:11Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ pattern `{.claude,.agents}/skills/**/*`
+
+```text
+.claude\skills\analiza\SKILL.md
+.claude\skills\analiza\references\katalog.md
+.claude\skills\analiza\references\procesy\ogolny.md
+.claude\skills\analiza\references\procesy\sciezka-uzytkownika.md
+.claude\skills\analiza\references\szablony\wyjasnienie.md
+.claude\skills\analiza\references\szablony\dokument-koncowy.md
+.claude\skills\analiza\references\checklisty\praktyki.md
+.claude\skills\analiza\references\checklisty\fakty-vs-zalozenia.md
+.claude\skills\analiza\references\checklisty\zakazy.md
+.claude\skills\analiza\references\szablony\sledzenie.md
+.claude\skills\handoff\SKILL.md
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:11Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ pattern `docs/examples/*`
+
+```text
+docs\examples\checklista-analizy-wymagan.md
+docs\examples\szablon-analizy-wymagan.md
+docs\examples\poka-krok-po-kroku-zany-pony-of-888e26e5-3636-46da-b060-cd86c04b99e0.md
+docs\examples\notatki-analiza-webapp.md
+docs\examples\tymczasowe-wyjasnienie-watpliwosci.md
+docs\examples\sledzenie-analizy-checkout.md
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:12Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/SKILL.md`
+
+```text
+1	---
+2	name: analiza
+3	description: Interaktywna analiza przepływu lub funkcji w istniejącym projekcie, z bramkami AskUserQuestion, plikiem śledzenia i wznowieniem. Użyj przy /analiza albo gdy użytkownik prosi o analizę ścieżki użytkownika, wymagań lub przepływu w tym repozytorium.
+4	---
+5	
+6	# /analiza
+7	
+8	Prowadzisz analizę krok po kroku. Użytkownik zatwierdza każdy krok. Wyniki zapisujesz w pliku śledzenia, żeby analizę dało się wznowić.
+9	
+10	## Zasady nadrzędne
+11	
+12	1. **Propozycja → zatwierdzenie → wykonanie.** Nie zaczynaj kroku bez zgody użytkownika.
+13	2. **Tylko zatwierdzone kroki.** Bez zmian w kodzie i bez uruchamiania aplikacji, chyba że użytkownik to zatwierdził.
+14	3. **Fakt albo założenie.** Każdy wpis oznacz jako fakt (ze źródłem `plik:linia`) albo założenie (do potwierdzenia). Zasady: `references/checklisty/fakty-vs-zalozenia.md`.
+15	4. **Zakazy przed każdym odczytem.** Przeczytaj `references/checklisty/zakazy.md` przed pierwszym odczytem plików w sesji.
+16	5. **Zrozumiałe pytania.** Każde pytanie mówi, co sprawdzasz, po co i jaką decyzję podejmuje użytkownik.
+17	
+18	## Procedura
+19	
+20	### 1. Start
+21	1. Przeczytaj `references/katalog.md` i zaproponuj typ analizy (AskUserQuestion, opcje z katalogu, rekomendowana pierwsza).
+22	2. Zaproponuj ścieżkę pliku śledzenia, domyślnie `docs/analiza/<slug>/sledzenie.md`. Zapytaj: akceptuj / zmień (Other).
+23	3. Jeśli plik istnieje, przejdź do kroku 4 (wznowienie). Jeśli nie, utwórz go według `references/szablony/sledzenie.md`.
+24	4. Zaproponuj zakres i plan kroków z `references/procesy/ogolny.md` oraz procesu typu, np. `references/procesy/sciezka-uzytkownika.md`. Zatwierdzenie zakresu to bramka.
+25	
+26	### 2. Bramki
+27	- Każdy krok kończy się pytaniem AskUserQuestion.
+28	- 2–4 opcje, rekomendowana pierwsza, zawsze jest opcja „Zatrzymaj się”.
+29	- Jeśli pytań jest więcej niż 4, podziel je na kilka wywołań.
+30	- Przy wielu wyborach użyj `multiSelect`.
+31	
+32	### 3. Wykonanie
+33	- Wykonuj tylko zatwierdzone punkty.
+34	- Odczytuj minimum plików potrzebnych do punktu.
+35	- Wpisuj wyniki do pliku śledzenia z `plik:linia`.
+36	
+37	### 4. Wznowienie
+38	1. Przeczytaj plik śledzenia, sekcje „Postęp” i „Następny krok”.
+39	2. Zapytaj: wznów / nowa analiza / zatrzymaj.
+40	3. Przed kontynuacją sprawdź wybrane fakty w kodzie. Jeśli kod się zmienił, zaznacz to w logu.
+41	
+42	### 5. Wyjaśnienia
+43	- Na „nie rozumiem” utwórz plik według `references/szablony/wyjasnienie.md` z diagramem Mermaid.
+44	- Dopiero potem ponów pytanie.
+45	
+46	### 6. Log
+47	- Po każdej bramce dopisz wpis do logu z datą.
+48	- Nie przepisuj historii. Poprawiaj tylko błędne zdania i zaznacz poprawkę w logu.
+49	- Aktualizuj licznik postępu (np. 3/9).
+50	
+51	### 7. Zakończenie
+52	- Ostatnia bramka: szkic zostaje czy powstaje dokument końcowy (`references/szablony/dokument-koncowy.md`).
+53	
+54	## Pliki referencyjne
+55	
+56	| Plik | Kiedy czytać |
+57	|---|---|
+58	| `references/katalog.md` | Start, wybór typu analizy |
+59	| `references/procesy/ogolny.md` | Start, każdy krok |
+60	| `references/procesy/<typ>.md` | Po wyborze typu |
+61	| `references/szablony/sledzenie.md` | Tworzenie lub wznowienie |
+62	| `references/szablony/wyjasnienie.md` | Na „nie rozumiem” |
+63	| `references/szablony/dokument-koncowy.md` | Zakończenie |
+64	| `references/checklisty/*.md` | Start (zakazy) i przed zapisem wyników |
+65	
+66	## Rozszerzanie
+67	
+68	Nowy typ analizy: dodaj wiersz do `references/katalog.md` i plik `references/procesy/<id>.md`. Nie zmieniaj tego pliku.
+69
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:13Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/references/szablony/sledzenie.md`
+
+```text
+1	# Śledzenie analizy: <nazwa> (SZKIC | W TOKU | ZAMKNIĘTA)
+2	
+3	**Typ:** <id z katalogu>
+4	**Utworzono:** <data>
+5	**Ostatnia zmiana:** <data>
+6	**Proces:** `references/procesy/<typ>.md`
+7	
+8	Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⛔ zablokowane · ⏭️ pominięte · ❓ czeka na decyzję
+9	
+10	---
+11	
+12	## 1. Zakres (zatwierdzony / do zatwierdzenia)
+13	- Ścieżka / przedmiot:
+14	- Start:
+15	- Koniec:
+16	- Aktor:
+17	- Poza zakresem:
+18	
+19	## 2. Plan
+20	
+21	| Status | ID | Krok | Uwagi |
+22	|---|---|---|---|
+23	| ⬜ | K1 | Zakres i warunki startowe | |
+24	| ⬜ | K2 | Przebieg główny | |
+25	| ⬜ | K3 | Ścieżki błędów | |
+26	| ⬜ | K4 | Reguły biznesowe | |
+27	| ⬜ | K5 | Dane i zapisy | |
+28	| ⬜ | K6 | Porzucenia i metryki | |
+29	| ⬜ | K7 | Weryfikacja | |
+30	| ⬜ | K8 | Luki i pytania | |
+31	| ⬜ | K9 | Wynik końcowy | |
+32	
+33	## 3. Decyzje (zatwierdzone przez użytkownika)
+34	- Data — decyzja — kto zatwierdził.
+35	
+36	## 4. Postęp
+37	- **Zrobione:** 0 / 9
+38	- **Otwarte:** —
+39	- **Następny krok (do zatwierdzenia):** —
+40	
+41	## 5. Wyniki
+42	
+43	### Fakty (źródło `plik:linia`)
+44	- ...
+45	
+46	### Założenia (do potwierdzenia)
+47	- ...
+48	
+49	### Długi techniczne
+50	- DT-01 — opis — `plik:linia` — bez zmian w kodzie
+51	
+52	### Ryzyka
+53	- R-01 — opis — wpływ — `plik:linia`
+54	
+55	### Przypadki (K3)
+56	
+57	Statusy przypadków: ⬜ nie sprawdzony · 🔄 w toku · ✅ sprawdzony · ❓ wymaga decyzji · ⛔ zablokowany · ⏭️ poza zakresem
+58	
+59	| Status | ID | Przypadek | Wynik | Źródło |
+60	|---|---|---|---|---|
+61	| ⬜ | A-1 | ... | krótki opis ustalenia | `plik:linia` |
+62	
+63	## 6. Otwarte pytania
+64	1. ...
+65	
+66	## 7. Log zmian
+67	- Data — co się stało (zatwierdzenie, odczyt, wynik, poprawka, wstrzymanie)
+68
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:13Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/references/szablony/wyjasnienie.md`
+
+````text
+1	# Wyjaśnienie: <temat>
+2	
+3	> Plik tymczasowy. Usuń lub scal z plikiem śledzenia po decyzji.
+4	
+5	## Pytanie w jednym zdaniu
+6	<co pytanie dotyczy, bez żargonu>
+7	
+8	## Co sprawdzam
+9	- <konkretne miejsce lub zachowanie, z `plik:linia` jeśli dotyczy>
+10	
+11	## Dlaczego to ważne
+12	- <skutek dla użytkownika, biznesu lub kodu>
+13	
+14	## Po co to robię
+15	- <jaką decyzję to odblokowuje>
+16	
+17	## Opcje
+18	| Opcja | Co oznacza | Koszt / ryzyko |
+19	|---|---|---|
+20	| A | | |
+21	| B | | |
+22	
+23	## Rekomendacja
+24	- <jedna, z uzasadnieniem>
+25	
+26	## Diagram
+27	
+28	```mermaid
+29	flowchart LR
+30	    A[Stan] --> B{Decyzja}
+31	    B -->|opcja A| C[Skutek A]
+32	    B -->|opcja B| D[Skutek B]
+33	```
+34	
+35	## Wpływ na plan
+36	- <które kroki się zmieniają>
+37
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:13Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/references/katalog.md`
+
+```text
+1	# Katalog rodzajów analiz
+2	
+3	Jedna linia na typ. Nowy typ dodajesz tu i w `procesy/<id>.md`.
+4	
+5	| id | Nazwa | Dla kogo | Proces | Status |
+6	|---|---|---|---|---|
+7	| `sciezka` | Analiza ścieżki użytkownika (przepływ krok po kroku) | analityk, developer, tester | `procesy/sciezka-uzytkownika.md` | aktywny |
+8	| `wymagania` | Analiza wymagań funkcjonalnych (user stories, reguły) | analityk | — | planowany |
+9	| `nfr` | Wymagania niefunkcjonalne (wydajność, dostępność, bezpieczeństwo) | analityk, developer | — | planowany |
+10	| `dane` | Analiza danych i stanów (encje, statusy, zapisy) | developer, analityk | — | planowany |
+11	
+12	Planowany typ nie ma procesu. Przed użyciem go wybierz ścieżkę w bramce: zbudować proces albo wybrać inny typ.
+13
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:33:35Z)**_
+
+`/analiza` ma już sprawdzone mechanizmy: bramki, śledzenie, wznowienie i plik wyjaśnienia. Przejmę te konwencje. Oto szkic, a decyzje, które go zmieniają, zapytam poniżej.
+
+## Szkic: `/spec [obszar] [perspektywa] [tryb]`
+
+Brakujące argumenty skill dopytuje.
+
+| Wybór | Opcje |
+|---|---|
+| **Obszar** | jeden z mapy w `docs/spec/README.md` |
+| **Perspektywa** | wymagania → `biznes.md` · scenariusze → `testy.md` · technologia → `tech.md` |
+| **Tryb** | `as-is` · `przegląd` · `to-be` |
+| **Interaktywność** | A: etapami · B: z decyzjami na każdym kroku |
+
+### Tryby
+
+| Tryb | Cel | Etapy | Wynik |
+|---|---|---|---|
+| `as-is` | opisać, co jest | zakres → odczyt kodu → opis → weryfikacja | dokument obszaru, każdy fakt ze źródłem |
+| `przegląd` | znaleźć luki i błędy | spójność spec z kodem → braki → ryzyka → priorytety | `bledy.md`, pytania, poprawki spec |
+| `to-be` | zaplanować zmianę | problem → zakres → wymagania lub scenariusze → impact | opis zmiany z listą dotkniętych obszarów |
+
+### Przebieg
+
+1. Wybory, wczytanie TODO dla obszaru, propozycja planu.
+2. Utworzenie lub wznowienie pliku `docs/spec/_sledzenie/<obszar>-<perspektywa>.md` (dla `to-be` osobny na zmianę).
+3. Krok: **propozycja → wybór kierunku → propozycja treści → akceptacja / „wyjaśnij” / stop**.
+4. „Wyjaśnij” tworzy plik tymczasowy: problem, decyzje, wpływ, alternatywy, diagram. Potem wraca to samo pytanie.
+5. Po każdym kroku: tabela postępu (⬜ 🔄 ✅ ❓ ⛔ ⏭️) i log.
+
+### Zasady stałe
+
+- Jeden obszar na raz. Inne obszary dostają tylko link lub TODO, bez edycji ich dokumentów.
+- Skill nie zmienia kodu i nie uruchamia aplikacji bez zgody.
+- Fakt (`plik:linia`) i założenie (❓) są zawsze rozdzielone.
+
+### Pliki skilla
+
+```
+.claude/skills/spec/
+├── SKILL.md               # wybory, pętla, zasady
+└── references/
+    ├── tryby/             # as-is, przeglad, to-be
+    ├── perspektywy/       # wymagania, scenariusze, technologia
+    └── szablony/          # sledzenie, wyjasnienie, zmiana
+```
+
+Szablony dokumentów zostają w `docs/spec/_szablony/`, żeby nie mieć dwóch kopii.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:38:16Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Skill /spec, tryb A (agent sam analizuje etapami): kiedy zmiany mają trafiać do dokumentów w docs/spec?**
+
+Options:
+- **Po akceptacji etapu (Recommended)** - Agent kończy etap, pokazuje listę propozycji, zapisuje zaakceptowane. Mało pytań, pełna kontrola.
+- **Od razu, przegląd później** - Agent zapisuje zmiany sam, a po etapie przeglądasz diff. Szybciej, łatwiej przeoczyć błąd.
+- **Bez zatrzymań do końca** - Cały przebieg naraz, propozycje trafiają do pliku śledzenia, dokumenty bez zmian do Twojej decyzji.
+
+**W repozytorium jest już skill /analiza (bramki, śledzenie, wyjaśnienia). Jak ma się do niego skill do specyfikacji?**
+
+Options:
+- **Osobny skill /spec (Recommended)** - Przejmuje konwencje z /analiza, ale jest niezależny. /analiza bada przepływ, /spec utrzymuje dokumenty.
+- **Rozszerzyć /analiza** - Specyfikacja jako nowe typy w katalogu /analiza. Jeden skill, ale trzy wymiary wyboru skomplikują procedurę.
+- **Osobny + wspólne pliki** - Dwa skille korzystają z tych samych checklist i szablonów. Bez duplikatów, ale są od siebie zależne.
+
+**Planowanie nowej funkcji (to-be) z analizą wpływu: gdzie ma być opisana przed wdrożeniem?**
+
+Options:
+- **Osobny plik zmiany (Recommended)** - docs/spec/zmiany/<nazwa>.md, po wdrożeniu scalany z obszarami. Nie miesza planów ze stanem obecnym. Zmienia moją wcześniejszą radę.
+- **W dokumentach obszaru z 🚧** - Wszystko o obszarze w jednym miejscu, ale funkcja dotykająca kilku obszarów rozproszy się po plikach.
+
+**Praca idzie po jednym obszarze. Gdzie zapisywać sprawy zauważone dla innych obszarów, np. błąd koszyka znaleziony przy koncie?**
+
+Options:
+- **Wspólny todo.md (Recommended)** - docs/spec/todo.md z kolumną obszaru. Skill czyta go na starcie pracy nad obszarem. Błędy nadal w bledy.md.
+- **W pliku śledzenia źródła** - Zostają przy sesji, w której powstały. Łatwiej je później zgubić.
+- **W dokumencie docelowym** - Sekcja TODO w obszarze, którego dotyczy. Wymaga edycji dokumentu spoza bieżącego zakresu.
+
+
+**Answer:** Po akceptacji etapu (Recommended), Osobny skill /spec (Recommended), Osobny plik zmiany (Recommended), Wspólny todo.md (Recommended)
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:38:22Z)**_
+
+Decyzje przyjęte. Zapisuję plan w pliku, żeby dało się z niego zbudować skill, także w nowej sesji.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:39:24Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Plan: skill `/spec`
+
+Praca nad specyfikacją w `docs/spec/`. Status: plan, skill jeszcze nie istnieje.
+
+## 1. Decyzje
+
+| Temat | Decyzja |
+|---|---|
+| Relacja do `/analiza` | Osobny skill. Przejmuje konwencje (bramki, śledzenie, wyjaśnienia), bez zależności od jego plików. |
+| Tryb A | Zapis do dokumentów dopiero po akceptacji etapu. |
+| Nowe funkcje | Osobny plik `docs/spec/zmiany/<nazwa>.md`, po wdrożeniu scalany z obszarami. |
+| Sprawy innych obszarów | Wspólny `docs/spec/todo.md`. Błędy zostają w `bledy.md`. |
+
+## 2. Wybory na starcie
+
+Wywołanie: `/spec [obszar] [perspektywa] [tryb] [A|B]`. Brakujące wartości skill dopytuje.
+
+| Wybór | Wartości |
+|---|---|
+| Obszar | z mapy w `docs/spec/README.md` (jeden na raz) |
+| Perspektywa | `wymagania` (`biznes.md`) · `scenariusze` (`testy.md`) · `technologia` (`tech.md`) |
+| Tryb | `as-is` · `przeglad` · `to-be` |
+| Interaktywność | A: etapami · B: decyzje na każdym kroku |
+
+## 3. Tryby i kroki
+
+| Tryb | Kroki | Zapisuje do |
+|---|---|---|
+| `as-is` | K1 zakres · K2 odczyt kodu · K3 opis · K4 weryfikacja ze źródłami · K5 powiązania | dokument obszaru, `todo.md` |
+| `przeglad` | K1 zakres · K2 spec a kod · K3 luki i sprzeczności · K4 błędy i ryzyka · K5 priorytety | `bledy.md`, dokument obszaru, `todo.md` |
+| `to-be` | K1 problem i cel · K2 zakres i poza zakresem · K3 wymagania lub scenariusze · K4 impact · K5 plan scalenia | `zmiany/<nazwa>.md`, `todo.md` |
+
+### Co daje perspektywa
+
+| Perspektywa | `as-is` | `przeglad` | `to-be` |
+|---|---|---|---|
+| wymagania | role, funkcje, reguły | brakujące i sprzeczne reguły | nowe i zmienione reguły |
+| scenariusze | AC dla obecnych reguł | brakujące przypadki brzegowe | AC nowej funkcji i lista regresji |
+| technologia | trasy, przepływ, dane | dług, rozjazd spec z kodem | dotknięte pliki, dane, ryzyko |
+
+W `as-is` reguła odtworzona z kodu dostaje ❓ „do potwierdzenia”, dopóki człowiek jej nie zatwierdzi.
+
+### Analiza impact (`to-be`, K4)
+
+| Element | Zmiana | Obszar | Ryzyko | Źródło |
+|---|---|---|---|---|
+| reguła / AC / trasa / tabela | nowa / zmieniona / usunięta | | 🔴🟡⚪ | `plik:linia` |
+
+## 4. Pętla kroku
+
+**Tryb B:**
+
+1. Agent mówi, co chce zrobić i po co.
+2. Człowiek wybiera kierunek lub zakres (`AskUserQuestion`).
+3. Agent proponuje treść.
+4. Człowiek wybiera: **akceptuj** · **popraw** · **wyjaśnij** · **zatrzymaj**.
+5. Po „wyjaśnij” powstaje plik tymczasowy i wraca to samo pytanie. Pętla trwa do akceptacji lub zatrzymania.
+
+**Tryb A:**
+
+1. Agent wykonuje etap sam.
+2. Pokazuje ponumerowane propozycje (P-01, P-02…).
+3. Człowiek akceptuje wszystkie, wybrane lub żadnej.
+4. Agent zapisuje zaakceptowane i przechodzi dalej.
+
+## 5. Pliki robocze
+
+| Plik | Kiedy powstaje | Zawartość |
+|---|---|---|
+| `docs/spec/_sledzenie/<obszar>-<perspektywa>.md` | po wyborze obszaru i perspektywy | sekcja na tryb, tabela kroków, decyzje, pytania, log, następny krok |
+| `docs/spec/_sledzenie/zmiana-<nazwa>.md` | start `to-be` | jak wyżej |
+| `docs/spec/_tymczasowe/<temat>.md` | po „wyjaśnij” | problem, decyzje do podjęcia, wpływ, alternatywy, rekomendacja, diagram |
+| `docs/spec/todo.md` | pierwsza sprawa dla innego obszaru | ID, obszar, opis, źródło, status |
+
+- **Statusy:** ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ❓ czeka na decyzję · ⛔ zablokowane · ⏭️ pominięte
+- **Zapis:** po każdym kroku, także po zatrzymaniu.
+- **Wznowienie:** jeśli plik istnieje, skill proponuje wznowienie i sprawdza, czy kod się zmienił.
+- **Pliki tymczasowe:** po decyzji wniosek trafia do śledzenia, a skill pyta, czy usunąć plik.
+- **Obszar bez śledzenia** (np. `konto`): plik powstaje na podstawie istniejących dokumentów.
+
+## 6. Zasady stałe
+
+- Fakt (`plik:linia`) albo założenie (❓).
+- Jeden obszar na raz. Cudzych dokumentów nie edytujemy: tylko link lub wpis w `todo.md`.
+- Bez zmian w kodzie. Uruchomienie aplikacji tylko za zgodą.
+- Obowiązują zakazy z `CLAUDE.md`.
+
+## 7. Struktura skilla
+
+```
+.claude/skills/spec/
+├── SKILL.md                 # wybory, pętla, zasady
+└── references/
+    ├── tryby/               # as-is.md, przeglad.md, to-be.md
+    ├── perspektywy/         # wymagania.md, scenariusze.md, technologia.md
+    └── szablony/            # sledzenie.md, wyjasnienie.md, zmiana.md, todo.md
+```
+
+- `SKILL.md` wczytuje tylko pliki wybranego trybu i perspektywy.
+- Szablony dokumentów obszaru zostają w `docs/spec/_szablony/` (jedna kopia).
+
+## 8. Sprawdzenie po zbudowaniu
+
+| Próba | Sprawdzamy |
+|---|---|
+| `koszyk wymagania as-is B` | bramki, ❓ przy regułach, TODO dla innych obszarów |
+| `konto scenariusze przeglad A` | brak zapisu przed akceptacją, wznowienie po przerwaniu |
+| `to-be B`: ponowne wysłanie linku aktywacyjnego | impact, brak zmian w dokumentach `as-is` i w kodzie |
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:39:27Z)**_
+
+Plan skilla `/spec` z Twoimi czterema decyzjami jest w [docs/plan-skill-spec.md](docs/plan-skill-spec.md). Samego skilla jeszcze nie ma.
+
+Przy pisaniu planu przyjąłem kilka rzeczy, o które nie pytałem, więc popraw je, jeśli widzisz to inaczej:
+
+- **Śledzenie:** jeden plik na parę obszar i perspektywa, z osobną sekcją dla każdego trybu. Plan nowej funkcji (`to-be`) ma własny.
+- **Reguły odtworzone z kodu:** mają ❓ do czasu Twojego zatwierdzenia. Pilotaż `konto` tego jeszcze nie ma.
+- **Sprawdzenie skilla:** trzy próby, opisane w ostatniej sekcji planu.
+
+Czy mam teraz zbudować skill w `.claude/skills/spec/` według tego planu?
