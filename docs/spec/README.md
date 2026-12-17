@@ -29,9 +29,11 @@ flowchart LR
 | Funkcja | ✅ działa · 🐞 działa z błędem · 🚧 planowane |
 | Kryterium (AC) | ⬜ niesprawdzone · ✅ spełnione · 🐞 niespełnione · ❓ nieustalone |
 | Waga błędu | 🔴 wysoka · 🟡 średnia · ⚪ niska |
+| Reguła | ✔️ potwierdzona · ❓ do potwierdzenia |
 
 ## Zasady
 
+- Praca nad specyfikacją: skill `/spec`.
 - **Biznes** definiuje reguły i oczekiwania, **testy** je sprawdzają, **tech** opisuje obecne działanie.
 - Reguła ma jedno ID i jedną definicję (w `biznes.md`). Reszta się do niego odwołuje.
 - Zmiana zachowania w kodzie oznacza zmianę specyfikacji w tym samym PR.

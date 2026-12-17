@@ -30,9 +30,10 @@ flowchart LR
 ## Reguły
 
 <!-- Jedyne miejsce, w którym reguła jest zdefiniowana. Nie zmieniaj raz nadanego ID. -->
+<!-- Stan: ✔️ potwierdzona · ❓ do potwierdzenia (odtworzona z kodu) -->
 
-| ID | Reguła |
-|---|---|
+| ID | Reguła | Stan |
+|---|---|---|
 
 ## Poza zakresem
 

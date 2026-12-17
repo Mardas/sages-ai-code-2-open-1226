@@ -7,21 +7,21 @@ Praca nad specyfikacją w `docs/spec/`. Status: skill zbudowany w `.claude/skill
 | Temat | Decyzja |
 |---|---|
 | Relacja do `/analiza` | Osobny skill. Przejmuje konwencje (bramki, śledzenie, wyjaśnienia), bez zależności od jego plików. |
-| Tryb A | Zapis do dokumentów dopiero po akceptacji etapu. |
+| Tryb `auto` | Zapis do dokumentów dopiero po akceptacji etapu. |
 | Nowe funkcje | Osobny plik `docs/spec/zmiany/<nazwa>.md`, po wdrożeniu scalany z obszarami. |
 | Sprawy innych obszarów | Wspólny `docs/spec/todo.md`. Błędy zostają w `bledy.md`. |
 | Scalanie po wdrożeniu | Robi je `as-is` (krok K0): wykrywa pliki w `zmiany/`, sprawdza w kodzie, proponuje scalenie. |
 
 ## 2. Wybory na starcie
 
-Wywołanie: `/spec [obszar] [perspektywa] [tryb] [A|B]`. Brakujące wartości skill dopytuje.
+Wywołanie: `/spec [obszar] [perspektywa] [tryb] [auto?]`. Brakujące wartości skill dopytuje, poza `auto`.
 
 | Wybór | Wartości |
 |---|---|
 | Obszar | z mapy w `docs/spec/README.md` (jeden na raz) |
 | Perspektywa | `wymagania` (`biznes.md`) · `scenariusze` (`testy.md`) · `technologia` (`tech.md`) |
 | Tryb | `as-is` · `przeglad` · `to-be` |
-| Interaktywność | A: etapami · B: decyzje na każdym kroku |
+| `auto` (opcjonalne) | z nim: etapami · bez niego: decyzje na każdym kroku |
 
 ## 3. Tryby i kroki
 
@@ -49,7 +49,7 @@ W `as-is` reguła odtworzona z kodu dostaje ❓ „do potwierdzenia”, dopóki 
 
 ## 4. Pętla kroku
 
-**Tryb B:**
+**Interaktywnie (domyślnie):**
 
 1. Agent mówi, co chce zrobić i po co.
 2. Człowiek wybiera kierunek lub zakres (`AskUserQuestion`).
@@ -57,7 +57,7 @@ W `as-is` reguła odtworzona z kodu dostaje ❓ „do potwierdzenia”, dopóki 
 4. Człowiek wybiera: **akceptuj** · **popraw** · **wyjaśnij** · **zatrzymaj**.
 5. Po „wyjaśnij” powstaje plik tymczasowy i wraca to samo pytanie. Pętla trwa do akceptacji lub zatrzymania.
 
-**Tryb A:**
+**Etapami (`auto`):**
 
 1. Agent wykonuje etap sam.
 2. Pokazuje ponumerowane propozycje (P-01, P-02…).
@@ -104,9 +104,9 @@ W `as-is` reguła odtworzona z kodu dostaje ❓ „do potwierdzenia”, dopóki 
 
 | Próba | Sprawdzamy |
 |---|---|
-| `koszyk wymagania as-is B` | bramki, ❓ przy regułach, TODO dla innych obszarów |
-| `konto scenariusze przeglad A` | brak zapisu przed akceptacją, wznowienie po przerwaniu |
-| `to-be B`: ponowne wysłanie linku aktywacyjnego | impact, brak zmian w dokumentach `as-is` i w kodzie |
+| `koszyk wymagania as-is` | bramki, ❓ przy regułach, TODO dla innych obszarów |
+| `konto scenariusze przeglad auto` | brak zapisu przed akceptacją, wznowienie po przerwaniu |
+| `to-be`: ponowne wysłanie linku aktywacyjnego | impact, brak zmian w dokumentach `as-is` i w kodzie |
 
 ## 9. Przykłady użycia
 
@@ -114,13 +114,13 @@ Treści w przykładach (propozycje, odpowiedzi) są ilustracyjne.
 
 | # | Sytuacja | Wywołanie |
 |---|---|---|
-| 9.1 | Nowy obszar, decyzje na każdym kroku | `/spec koszyk wymagania as-is B` |
-| 9.2 | Przegląd gotowej specyfikacji etapami | `/spec konto scenariusze przeglad A` |
-| 9.3 | Nowa funkcja z wyjaśnieniem i impactem | `/spec konto wymagania to-be B` |
+| 9.1 | Nowy obszar, decyzje na każdym kroku | `/spec koszyk wymagania as-is` |
+| 9.2 | Przegląd gotowej specyfikacji etapami | `/spec konto scenariusze przeglad auto` |
+| 9.3 | Nowa funkcja z wyjaśnieniem i impactem | `/spec konto wymagania to-be` |
 | 9.4 | Powrót po przerwie, bez argumentów | `/spec` |
 | 9.5 | Cykl życia obszaru przez wiele sesji | kilka wywołań |
 
-### 9.1 `as-is` + wymagania + B
+### 9.1 `as-is` + wymagania, interaktywnie
 
 ```mermaid
 sequenceDiagram
@@ -130,7 +130,7 @@ sequenceDiagram
     participant K as Kod
     participant F as docs/spec
 
-    H->>S: /spec koszyk wymagania as-is B
+    H->>S: /spec koszyk wymagania as-is
     S->>F: czyta mapę i todo.md dla koszyka
     S->>H: plan K1-K5 i zakres
     H->>S: akceptuję
@@ -156,7 +156,7 @@ sequenceDiagram
     S->>H: podsumowanie, lista reguł z ❓ do potwierdzenia
 ```
 
-### 9.2 `przeglad` + scenariusze + A
+### 9.2 `przeglad` + scenariusze + `auto`
 
 ```mermaid
 sequenceDiagram
@@ -166,7 +166,7 @@ sequenceDiagram
     participant K as Kod
     participant F as docs/spec
 
-    H->>S: /spec konto scenariusze przeglad A
+    H->>S: /spec konto scenariusze przeglad auto
     S->>F: czyta konto/testy.md i biznes.md
     S->>F: tworzy _sledzenie/konto-scenariusze.md
 
@@ -185,7 +185,7 @@ sequenceDiagram
     S->>H: priorytety i otwarte pytania
 ```
 
-### 9.3 `to-be` + B z wyjaśnieniem
+### 9.3 `to-be` interaktywnie, z wyjaśnieniem
 
 ```mermaid
 sequenceDiagram
@@ -195,7 +195,7 @@ sequenceDiagram
     participant K as Kod
     participant F as docs/spec
 
-    H->>S: /spec konto wymagania to-be B
+    H->>S: /spec konto wymagania to-be
     S->>H: jaka zmiana i jaki problem rozwiązuje
     H->>S: ponowne wysłanie linku aktywacyjnego
     S->>F: tworzy zmiany/ponowny-link.md i śledzenie
@@ -224,7 +224,7 @@ sequenceDiagram
 flowchart TD
     A["/spec bez argumentów"] --> B["Czyta _sledzenie/"]
     B --> C{"Są otwarte prace?"}
-    C -- nie --> N["Pyta o obszar, perspektywę, tryb i A lub B"]
+    C -- nie --> N["Pyta o obszar, perspektywę i tryb"]
     C -- tak --> D["Pokazuje listę z postępem i następnym krokiem"]
     D --> E{"Wybór"}
     E -- "nowa praca" --> N

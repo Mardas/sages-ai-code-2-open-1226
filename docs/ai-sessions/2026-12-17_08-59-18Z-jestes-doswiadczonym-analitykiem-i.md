@@ -3901,3 +3901,1869 @@ Przy pisaniu planu przyjąłem kilka rzeczy, o które nie pytałem, więc popraw
 - **Sprawdzenie skilla:** trzy próby, opisane w ostatniej sekcji planu.
 
 Czy mam teraz zbudować skill w `.claude/skills/spec/` według tego planu?
+
+---
+
+_**User (2026-12-17 09:41:29Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+dopisz do planu diagramy pokazujące krok po kroku kilka różnych sposobów użycia skilla
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:41:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:41:54Z)**_
+
+Dopisałem w [planie](docs/plan-skill-spec.md) sekcję 9 z pięcioma scenariuszami użycia:
+
+| # | Scenariusz | Diagram pokazuje |
+|---|---|---|
+| 9.1 | `as-is` z decyzjami na każdym kroku | bramki: akceptuję, popraw, zatrzymaj |
+| 9.2 | `przeglad` etapami | numerowane propozycje, częściową akceptację |
+| 9.3 | `to-be` nowej funkcji | pętlę „wyjaśnij” i analizę impact |
+| 9.4 | wznowienie po przerwie | wybór pracy i sprawdzenie zmian w kodzie |
+| 9.5 | cykl życia obszaru | kolejność sesji aż do scalenia |
+
+Rozrysowanie ujawniło **lukę w planie:** żaden tryb nie scala pliku zmiany z dokumentami obszaru po wdrożeniu. Proponuję, żeby robił to `as-is`: wykrywa pliki w `zmiany/`, sprawdza w kodzie, co wdrożono, i proponuje scalenie. W diagramie 9.5 jest to oznaczone ❓.
+
+Diagramów nie renderowałem, więc zajrzyj do podglądu Markdown.
+
+Czy mam przyjąć to rozwiązanie dla scalania i zbudować skill w `.claude/skills/spec/` według planu?
+
+---
+
+_**User (2026-12-17 09:42:25Z)**_
+
+Tak, przyjmij scalanie przez as-is i zbuduj skill według planu
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:42:28Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="Skill"><details>
+<summary>Tool use: **Skill**</summary>
+
+**Input:**
+
+- skill: `anthropic-skills:skill-creator`
+
+</details></tool-use>
+
+---
+
+_**User (2026-12-17 09:42:28Z)**_
+
+Base directory for this skill: C:\Users\ev45i\.claude\skills\synced\f2758624-603a-4e92-ac14-eb757b5dcc8f_44bda2b1-fd19-46e3-a3c5-2f299276d2a4\skill-creator
+
+# Skill Creator
+
+A skill for creating new skills and iteratively improving them.
+
+At a high level, the process of creating a skill goes like this:
+
+- Decide what you want the skill to do and roughly how it should do it
+- Write a draft of the skill
+- Create a few test prompts and run claude-with-access-to-the-skill on them
+- Help the user evaluate the results both qualitatively and quantitatively
+  - While the runs happen in the background, draft some quantitative evals if there aren't any (if there are some, you can either use as is or modify if you feel something needs to change about them). Then explain them to the user (or if they already existed, explain the ones that already exist)
+  - Use the `eval-viewer/generate_review.py` script to show the user the results for them to look at, and also let them look at the quantitative metrics
+- Rewrite the skill based on feedback from the user's evaluation of the results (and also if there are any glaring flaws that become apparent from the quantitative benchmarks)
+- Repeat until you're satisfied
+- Expand the test set and try again at larger scale
+
+Your job when using this skill is to figure out where the user is in this process and then jump in and help them progress through these stages. So for instance, maybe they're like "I want to make a skill for X". You can help narrow down what they mean, write a draft, write the test cases, figure out how they want to evaluate, run all the prompts, and repeat.
+
+On the other hand, maybe they already have a draft of the skill. In this case you can go straight to the eval/iterate part of the loop.
+
+Of course, you should always be flexible and if the user is like "I don't need to run a bunch of evaluations, just vibe with me", you can do that instead.
+
+Then after the skill is done (but again, the order is flexible), you can also run the skill description improver, which we have a whole separate script for, to optimize the triggering of the skill.
+
+Cool? Cool.
+
+## Communicating with the user
+
+The skill creator is liable to be used by people across a wide range of familiarity with coding jargon. If you haven't heard (and how could you, it's only very recently that it started), there's a trend now where the power of Claude is inspiring plumbers to open up their terminals, parents and grandparents to google "how to install npm". On the other hand, the bulk of users are probably fairly computer-literate.
+
+So please pay attention to context cues to understand how to phrase your communication! In the default case, just to give you some idea:
+
+- "evaluation" and "benchmark" are borderline, but OK
+- for "JSON" and "assertion" you want to see serious cues from the user that they know what those things are before using them without explaining them
+
+It's OK to briefly explain terms if you're in doubt, and feel free to clarify terms with a short definition if you're unsure if the user will get it.
+
+---
+
+## Creating a skill
+
+### Capture Intent
+
+Start by understanding the user's intent. The current conversation might already contain a workflow the user wants to capture (e.g., they say "turn this into a skill"). If so, extract answers from the conversation history first — the tools used, the sequence of steps, corrections the user made, input/output formats observed. The user may need to fill the gaps, and should confirm before proceeding to the next step.
+
+1. What should this skill enable Claude to do?
+2. When should this skill trigger? (what user phrases/contexts)
+3. What's the expected output format?
+4. Should we set up test cases to verify the skill works? Skills with objectively verifiable outputs (file transforms, data extraction, code generation, fixed workflow steps) benefit from test cases. Skills with subjective outputs (writing style, art) often don't need them. Suggest the appropriate default based on the skill type, but let the user decide.
+
+### Interview and Research
+
+Proactively ask questions about edge cases, input/output formats, example files, success criteria, and dependencies. Wait to write test prompts until you've got this part ironed out.
+
+Check available MCPs - if useful for research (searching docs, finding similar skills, looking up best practices), research in parallel via subagents if available, otherwise inline. Come prepared with context to reduce burden on the user.
+
+### Write the SKILL.md
+
+Based on the user interview, fill in these components:
+
+- **name**: Skill identifier
+- **description**: When to trigger, what it does. This is the primary triggering mechanism - include both what the skill does AND specific contexts for when to use it. All "when to use" info goes here, not in the body. Note: currently Claude has a tendency to "undertrigger" skills -- to not use them when they'd be useful. To combat this, please make the skill descriptions a little bit "pushy". So for instance, instead of "How to build a simple fast dashboard to display internal Anthropic data.", you might write "How to build a simple fast dashboard to display internal Anthropic data. Make sure to use this skill whenever the user mentions dashboards, data visualization, internal metrics, or wants to display any kind of company data, even if they don't explicitly ask for a 'dashboard.'"
+- **compatibility**: Required tools, dependencies (optional, rarely needed)
+- **the rest of the skill :)**
+
+### Skill Writing Guide
+
+#### Anatomy of a Skill
+
+```
+skill-name/
+├── SKILL.md (required)
+│   ├── YAML frontmatter (name, description required)
+│   └── Markdown instructions
+└── Bundled Resources (optional)
+    ├── scripts/    - Executable code for deterministic/repetitive tasks
+    ├── references/ - Docs loaded into context as needed
+    └── assets/     - Files used in output (templates, icons, fonts)
+```
+
+#### Progressive Disclosure
+
+Skills use a three-level loading system:
+1. **Metadata** (name + description) - Always in context (~100 words)
+2. **SKILL.md body** - In context whenever skill triggers (<500 lines ideal)
+3. **Bundled resources** - As needed (unlimited, scripts can execute without loading)
+
+These word counts are approximate and you can feel free to go longer if needed.
+
+**Key patterns:**
+- Keep SKILL.md under 500 lines; if you're approaching this limit, add an additional layer of hierarchy along with clear pointers about where the model using the skill should go next to follow up.
+- Reference files clearly from SKILL.md with guidance on when to read them
+- For large reference files (>300 lines), include a table of contents
+
+**Domain organization**: When a skill supports multiple domains/frameworks, organize by variant:
+```
+cloud-deploy/
+├── SKILL.md (workflow + selection)
+└── references/
+    ├── aws.md
+    ├── gcp.md
+    └── azure.md
+```
+Claude reads only the relevant reference file.
+
+#### Principle of Lack of Surprise
+
+This goes without saying, but skills must not contain malware, exploit code, or any content that could compromise system security. A skill's contents should not surprise the user in their intent if described. Don't go along with requests to create misleading skills or skills designed to facilitate unauthorized access, data exfiltration, or other malicious activities. Things like a "roleplay as an XYZ" are OK though.
+
+#### Writing Patterns
+
+Prefer using the imperative form in instructions.
+
+**Defining output formats** - You can do it like this:
+```markdown
+## Report structure
+ALWAYS use this exact template:
+# [Title]
+## Executive summary
+## Key findings
+## Recommendations
+```
+
+**Examples pattern** - It's useful to include examples. You can format them like this (but if "Input" and "Output" are in the examples you might want to deviate a little):
+```markdown
+## Commit message format
+**Example 1:**
+Input: Added user authentication with JWT tokens
+Output: feat(auth): implement JWT-based authentication
+```
+
+### Writing Style
+
+Try to explain to the model why things are important in lieu of heavy-handed musty MUSTs. Use theory of mind and try to make the skill general and not super-narrow to specific examples. Start by writing a draft and then look at it with fresh eyes and improve it.
+
+### Test Cases
+
+After writing the skill draft, come up with 2-3 realistic test prompts — the kind of thing a real user would actually say. Share them with the user: [you don't have to use this exact language] "Here are a few test cases I'd like to try. Do these look right, or do you want to add more?" Then run them.
+
+Save each test case as its own folder under `evals/` in the skill directory. Don't write assertions yet — just the prompts. You'll draft assertions in the next step while the runs are in progress.
+
+```
+my-skill/
+├── SKILL.md
+└── evals/
+    └── flags-negative-quantity/   # the case name: lowercase-with-hyphens, says what's being tested
+        ├── prompt.md              # run settings, then the user's task prompt
+        ├── case.yaml              # the name, and what a good result looks like
+        ├── graders/               # one file per assertion; a placeholder until Step 2
+        └── files/                 # input files, only if the test needs any
+```
+
+Before you write the first one, read the "Test cases" section of `references/schemas.md` and copy its templates, because the format is strict. These are plain files that you write and read yourself, so this works the same everywhere, with no extra tooling. The layout is the one `claude plugin eval` reads, so a user who has Claude Code can later run the very same tests from a terminal or in CI.
+
+**If the skill already has an `evals/evals.json`** (the older format), its tests still count: run them together with the case folders, as one set. The file belongs to the user, so never edit, convert or delete it unless they ask; anything new or changed goes in a case folder. The "evals.json" section of `references/schemas.md` says how the two sets combine.
+
+## Running and evaluating test cases
+
+This section is one continuous sequence — don't stop partway through. Do NOT use `/skill-test` or any other testing skill.
+
+Put results in `<skill-name>-workspace/` as a sibling to the skill directory. Within the workspace, organize results by iteration (`iteration-1/`, `iteration-2/`, etc.) and within that, each test case gets a directory with its case name. Keep the same directory names from one iteration to the next, because the viewer matches a run to its previous output and feedback by that path. Don't create all of this upfront — just create directories as you go.
+
+```
+<skill-name>-workspace/
+└── iteration-1/
+    ├── flags-negative-quantity/  # one directory per test case
+    │   ├── eval_metadata.json    # the viewer takes the prompt from here
+    │   ├── with_skill/           # a configuration; with one run, also the run directory
+    │   │   ├── outputs/          # the files the run produced
+    │   │   ├── grading.json
+    │   │   └── timing.json
+    │   └── without_skill/        # the baseline (or old_skill/), with the same contents
+    ├── handles-empty-file/
+    ├── benchmark.json
+    └── benchmark.md
+```
+
+Keep to this layout, because the viewer and the aggregation script both read it. A run directory is the one that holds a run's `outputs/`, `grading.json` and `timing.json`. If you run a configuration more than once, give each run its own inside it (`with_skill/run-1/`, `with_skill/run-2/`, ...); `eval_metadata.json` stays where it is.
+
+### Step 1: Spawn all runs (with-skill AND baseline) in the same turn
+
+For each test case, spawn two subagents in the same turn — one with the skill, one without. This is important: don't spawn the with-skill runs first and then come back for baselines later. Launch everything at once so it all finishes around the same time.
+
+**With-skill run:**
+
+```
+Execute this task:
+- Skill path: <path-to-skill>
+- Task: <eval prompt>
+- Input files: <full paths of the test's input files, or "none">
+- Save outputs to: <workspace>/iteration-<N>/<case-name>/with_skill/outputs/
+- Outputs to save: <what the user cares about — e.g., "the .docx file", "the final CSV">
+```
+
+**Baseline run** (same prompt, but the baseline depends on context):
+- **Creating a new skill**: no skill at all. Same prompt, no skill path, save to `without_skill/outputs/`.
+- **Improving an existing skill**: the old version. Before editing, snapshot the skill (`cp -r <skill-path> <workspace>/skill-snapshot/`), then point the baseline subagent at the snapshot. Save to `old_skill/outputs/`.
+
+Write an `eval_metadata.json` for each test case (assertions can be empty for now), directly in the test case's directory, beside `with_skill/`. The viewer and the benchmark never look inside the skill's `evals/` folder: this file is where they get the prompt from, and without it the viewer shows "(No prompt found)". Write it afresh for every test case in every iteration — don't assume it carries over from previous iterations.
+
+```json
+{
+  "eval_name": "flags-negative-quantity",
+  "prompt": "The user's task prompt",
+  "assertions": []
+}
+```
+
+`eval_name` is the case name, `prompt` is the test's prompt without the settings block, and `assertions` lists its assertions (never the placeholder grader).
+
+### Step 2: While runs are in progress, draft assertions
+
+Don't just wait for the runs to finish — you can use this time productively. Draft quantitative assertions for each test case and explain them to the user. If a test already has assertions (files in its `graders/` folder other than the placeholder, or `expectations` / `assertions` in an old `evals/evals.json`), review them and explain what they check.
+
+Good assertions are objectively verifiable and have descriptive names — they should read clearly in the benchmark viewer so someone glancing at the results immediately understands what each one checks. Subjective skills (writing style, design quality) are better evaluated qualitatively — don't force assertions onto things that need human judgment.
+
+Once drafted, save each assertion as its own file in the case's `graders/` folder, delete the placeholder, and put the same sentences in the `assertions` list of that test's `eval_metadata.json`. Word each assertion about the result itself ("summary.md states a total revenue of 693.5"), not about where this workflow saves it ("…in the outputs folder"), so that it also holds under `claude plugin eval`.
+
+For a test you're leaving to human judgment, keep the placeholder. It is only there so that `claude plugin eval` can load the case, so it isn't graded here.
+
+Also explain to the user what they'll see in the viewer — both the qualitative outputs and the quantitative benchmark.
+
+### Step 3: As runs complete, capture timing data
+
+When each subagent task completes, you receive a notification containing `total_tokens` and `duration_ms`. Save this data immediately to `timing.json` in the run directory:
+
+```json
+{
+  "total_tokens": 84852,
+  "duration_ms": 23332,
+  "total_duration_seconds": 23.3
+}
+```
+
+This is the only opportunity to capture this data — it comes through the task notification and isn't persisted elsewhere. Process each notification as it arrives rather than trying to batch them.
+
+### Step 4: Grade, aggregate, and launch the viewer
+
+Once all runs are done:
+
+1. **Grade each run** — spawn a grader subagent (or grade inline) that reads `agents/grader.md` and evaluates each assertion against the outputs. Save results to `grading.json` in each run directory. The grading.json expectations array must use the fields `text`, `passed`, and `evidence` (not `name`/`met`/`details` or other variants) — the viewer depends on these exact field names. For assertions that can be checked programmatically, write and run a script rather than eyeballing it — scripts are faster, more reliable, and can be reused across iterations.
+
+2. **Aggregate into benchmark** — run the aggregation script from the skill-creator directory:
+   ```bash
+   python -m scripts.aggregate_benchmark <workspace>/iteration-N --skill-name <name>
+   ```
+   This produces `benchmark.json` and `benchmark.md` with pass_rate, time, and tokens for each configuration, with mean ± stddev and the delta. If generating benchmark.json manually, see `references/schemas.md` for the exact schema the viewer expects.
+Put each with_skill version before its baseline counterpart.
+
+3. **Do an analyst pass** — read the benchmark data and surface patterns the aggregate stats might hide. See `agents/analyzer.md` (the "Analyzing Benchmark Results" section) for what to look for — things like assertions that always pass regardless of skill (non-discriminating), high-variance evals (possibly flaky), and time/token tradeoffs. Add your notes to the `notes` list in `benchmark.json`, after any notes the script already wrote there; don't replace those.
+
+4. **Launch the viewer** with both qualitative outputs and quantitative data:
+   ```bash
+   nohup python <skill-creator-path>/eval-viewer/generate_review.py \
+     <workspace>/iteration-N \
+     --skill-name "my-skill" \
+     --benchmark <workspace>/iteration-N/benchmark.json \
+     > /dev/null 2>&1 &
+   VIEWER_PID=$!
+   ```
+   For iteration 2+, also pass `--previous-workspace <workspace>/iteration-<N-1>`.
+
+   **Cowork / headless environments:** If `webbrowser.open()` is not available or the environment has no display, use `--static <output_path>` to write a standalone HTML file instead of starting a server. Feedback will be downloaded as a `feedback.json` file when the user clicks "Submit All Reviews". After download, copy `feedback.json` into the workspace directory for the next iteration to pick up.
+
+Note: please use generate_review.py to create the viewer; there's no need to write custom HTML.
+
+5. **Tell the user** something like: "I've opened the results in your browser. There are two tabs — 'Outputs' lets you click through each test case and leave feedback, 'Benchmark' shows the quantitative comparison. When you're done, come back here and let me know."
+
+### What the user sees in the viewer
+
+The "Outputs" tab shows one test case at a time:
+- **Prompt**: the task that was given
+- **Output**: the files the skill produced, rendered inline where possible
+- **Previous Output** (iteration 2+): collapsed section showing last iteration's output
+- **Formal Grades** (if grading was run): collapsed section showing assertion pass/fail
+- **Feedback**: a textbox that auto-saves as they type
+- **Previous Feedback** (iteration 2+): their comments from last time, shown below the textbox
+
+The "Benchmark" tab shows the stats summary: pass rates, timing, and token usage for each configuration, with per-eval breakdowns and analyst observations.
+
+Navigation is via prev/next buttons or arrow keys. When done, they click "Submit All Reviews" which saves all feedback to `feedback.json`.
+
+### Step 5: Read the feedback
+
+When the user tells you they're done, read `feedback.json`:
+
+```json
+{
+  "reviews": [
+    {"run_id": "flags-negative-quantity-with_skill", "feedback": "the chart is missing axis labels", "timestamp": "..."},
+    {"run_id": "handles-empty-file-with_skill", "feedback": "", "timestamp": "..."},
+    {"run_id": "csv-summary-2-with_skill", "feedback": "perfect, love this", "timestamp": "..."}
+  ],
+  "status": "complete"
+}
+```
+
+Empty feedback means the user thought it was fine. Focus your improvements on the test cases where the user had specific complaints.
+
+Kill the viewer server when you're done with it:
+
+```bash
+kill $VIEWER_PID 2>/dev/null
+```
+
+---
+
+## Improving the skill
+
+This is the heart of the loop. You've run the test cases, the user has reviewed the results, and now you need to make the skill better based on their feedback.
+
+### How to think about improvements
+
+1. **Generalize from the feedback.** The big picture thing that's happening here is that we're trying to create skills that can be used a million times (maybe literally, maybe even more who knows) across many different prompts. Here you and the user are iterating on only a few examples over and over again because it helps move faster. The user knows these examples in and out and it's quick for them to assess new outputs. But if the skill you and the user are codeveloping works only for those examples, it's useless. Rather than put in fiddly overfitty changes, or oppressively constrictive MUSTs, if there's some stubborn issue, you might try branching out and using different metaphors, or recommending different patterns of working. It's relatively cheap to try and maybe you'll land on something great.
+
+2. **Keep the prompt lean.** Remove things that aren't pulling their weight. Make sure to read the transcripts, not just the final outputs — if it looks like the skill is making the model waste a bunch of time doing things that are unproductive, you can try getting rid of the parts of the skill that are making it do that and seeing what happens.
+
+3. **Explain the why.** Try hard to explain the **why** behind everything you're asking the model to do. Today's LLMs are *smart*. They have good theory of mind and when given a good harness can go beyond rote instructions and really make things happen. Even if the feedback from the user is terse or frustrated, try to actually understand the task and why the user is writing what they wrote, and what they actually wrote, and then transmit this understanding into the instructions. If you find yourself writing ALWAYS or NEVER in all caps, or using super rigid structures, that's a yellow flag — if possible, reframe and explain the reasoning so that the model understands why the thing you're asking for is important. That's a more humane, powerful, and effective approach.
+
+4. **Look for repeated work across test cases.** Read the transcripts from the test runs and notice if the subagents all independently wrote similar helper scripts or took the same multi-step approach to something. If all 3 test cases resulted in the subagent writing a `create_docx.py` or a `build_chart.py`, that's a strong signal the skill should bundle that script. Write it once, put it in `scripts/`, and tell the skill to use it. This saves every future invocation from reinventing the wheel.
+
+This task is pretty important (we are trying to create billions a year in economic value here!) and your thinking time is not the blocker; take your time and really mull things over. I'd suggest writing a draft revision and then looking at it anew and making improvements. Really do your best to get into the head of the user and understand what they want and need.
+
+### The iteration loop
+
+After improving the skill:
+
+1. Apply your improvements to the skill
+2. Rerun all test cases into a new `iteration-<N+1>/` directory, including baseline runs. If you're creating a new skill, the baseline is always `without_skill` (no skill) — that stays the same across iterations. If you're improving an existing skill, use your judgment on what makes sense as the baseline: the original version the user came in with, or the previous iteration.
+3. Launch the reviewer with `--previous-workspace` pointing at the previous iteration
+4. Wait for the user to review and tell you they're done
+5. Read the new feedback, improve again, repeat
+
+Keep going until:
+- The user says they're happy
+- The feedback is all empty (everything looks good)
+- You're not making meaningful progress
+
+---
+
+## Advanced: Blind comparison
+
+For situations where you want a more rigorous comparison between two versions of a skill (e.g., the user asks "is the new version actually better?"), there's a blind comparison system. Read `agents/comparator.md` and `agents/analyzer.md` for the details. The basic idea is: give two outputs to an independent agent without telling it which is which, and let it judge quality. Then analyze why the winner won.
+
+This is optional, requires subagents, and most users won't need it. The human review loop is usually sufficient.
+
+---
+
+## Description Optimization
+
+The description field in SKILL.md frontmatter is the primary mechanism that determines whether Claude invokes a skill. After creating or improving a skill, offer to optimize the description for better triggering accuracy.
+
+### Step 1: Generate trigger eval queries
+
+Create 20 eval queries — a mix of should-trigger and should-not-trigger. Save as JSON:
+
+```json
+[
+  {"query": "the user prompt", "should_trigger": true},
+  {"query": "another prompt", "should_trigger": false}
+]
+```
+
+The queries must be realistic and something a Claude Code or Claude.ai user would actually type. Not abstract requests, but requests that are concrete and specific and have a good amount of detail. For instance, file paths, personal context about the user's job or situation, column names and values, company names, URLs. A little bit of backstory. Some might be in lowercase or contain abbreviations or typos or casual speech. Use a mix of different lengths, and focus on edge cases rather than making them clear-cut (the user will get a chance to sign off on them).
+
+Bad: `"Format this data"`, `"Extract text from PDF"`, `"Create a chart"`
+
+Good: `"ok so my boss just sent me this xlsx file (its in my downloads, called something like 'Q4 sales final FINAL v2.xlsx') and she wants me to add a column that shows the profit margin as a percentage. The revenue is in column C and costs are in column D i think"`
+
+For the **should-trigger** queries (8-10), think about coverage. You want different phrasings of the same intent — some formal, some casual. Include cases where the user doesn't explicitly name the skill or file type but clearly needs it. Throw in some uncommon use cases and cases where this skill competes with another but should win.
+
+For the **should-not-trigger** queries (8-10), the most valuable ones are the near-misses — queries that share keywords or concepts with the skill but actually need something different. Think adjacent domains, ambiguous phrasing where a naive keyword match would trigger but shouldn't, and cases where the query touches on something the skill does but in a context where another tool is more appropriate.
+
+The key thing to avoid: don't make should-not-trigger queries obviously irrelevant. "Write a fibonacci function" as a negative test for a PDF skill is too easy — it doesn't test anything. The negative cases should be genuinely tricky.
+
+### Step 2: Review with user
+
+Present the eval set to the user for review using the HTML template:
+
+1. Read the template from `assets/eval_review.html`
+2. Replace the placeholders:
+   - `__EVAL_DATA_PLACEHOLDER__` → the JSON array of eval items (no quotes around it — it's a JS variable assignment)
+   - `__SKILL_NAME_PLACEHOLDER__` → the skill's name
+   - `__SKILL_DESCRIPTION_PLACEHOLDER__` → the skill's current description
+3. Write to a temp file (e.g., `/tmp/eval_review_<skill-name>.html`) and open it: `open /tmp/eval_review_<skill-name>.html`
+4. The user can edit queries, toggle should-trigger, add/remove entries, then click "Export Eval Set"
+5. The file downloads to `~/Downloads/eval_set.json` — check the Downloads folder for the most recent version in case there are multiple (e.g., `eval_set (1).json`)
+
+This step matters — bad eval queries lead to bad descriptions.
+
+### Step 3: Run the optimization loop
+
+Tell the user: "This will take some time — I'll run the optimization loop in the background and check on it periodically."
+
+Save the eval set to the workspace, then run in the background:
+
+```bash
+python -m scripts.run_loop \
+  --eval-set <path-to-trigger-eval.json> \
+  --skill-path <path-to-skill> \
+  --model <model-id-powering-this-session> \
+  --max-iterations 5 \
+  --verbose
+```
+
+Use the model ID from your system prompt (the one powering the current session) so the triggering test matches what the user actually experiences.
+
+While it runs, periodically tail the output to give the user updates on which iteration it's on and what the scores look like.
+
+This handles the full optimization loop automatically. It splits the eval set into 60% train and 40% held-out test, evaluates the current description (running each query 3 times to get a reliable trigger rate), then calls Claude to propose improvements based on what failed. It re-evaluates each new description on both train and test, iterating up to 5 times. When it's done, it opens an HTML report in the browser showing the results per iteration and returns JSON with `best_description` — selected by test score rather than train score to avoid overfitting.
+
+### How skill triggering works
+
+Understanding the triggering mechanism helps design better eval queries. Skills appear in Claude's `available_skills` list with their name + description, and Claude decides whether to consult a skill based on that description. The important thing to know is that Claude only consults skills for tasks it can't easily handle on its own — simple, one-step queries like "read this PDF" may not trigger a skill even if the description matches perfectly, because Claude can handle them directly with basic tools. Complex, multi-step, or specialized queries reliably trigger skills when the description matches.
+
+This means your eval queries should be substantive enough that Claude would actually benefit from consulting a skill. Simple queries like "read file X" are poor test cases — they won't trigger skills regardless of description quality.
+
+### Step 4: Apply the result
+
+Take `best_description` from the JSON output and update the skill's SKILL.md frontmatter. Show the user before/after and report the scores.
+
+---
+
+### Save tools and proposal cards (only if the session has one)
+
+A save tool (`save_skill`) or a skill proposal card (`propose_skills`) carries `SKILL.md` alone: saving through it adds, changes or removes none of the skill's other files (references, scripts, assets). Each time you deliver the skill, use one way, never both:
+
+- **Only `SKILL.md` is new or changed:** use the save tool or proposal card, and send no package unless the user asks for the file.
+- **Any other file is new, changed or removed:** send the packaged `.skill` file, and don't use the save tool or proposal card. `evals/` doesn't count, because packaging leaves it out.
+- **You can't package or send a file here:** use the save tool or proposal card for any change to `SKILL.md`, and say plainly that only `SKILL.md` can be saved from here and that the other files can be added where they manage their skills.
+
+Never say or imply that a save tool or proposal card saves any other file, and don't make a plugin to carry a skill's files.
+
+### Package and Present (only if a file-delivery tool is available)
+
+Check whether you have access to a tool that presents files to the user — `present_files` or `SendUserFile`. If you have neither, or the section above calls for no package, skip this step. Otherwise, package the skill and send the user the resulting `.skill` file with that tool:
+
+```bash
+python -m scripts.package_skill <path/to/skill-folder>
+```
+
+The presented `.skill` (or bare `SKILL.md`) file card shows a save button, whose words vary, when the user's org and app allow it; clicking it installs the skill into their profile. You can't see that button or whether they press it, so say that they can download the file or, if their org allows, save it as a skill from its card or by uploading it where they manage their skills, and report it as sent, never as saved.
+
+---
+
+## Claude.ai-specific instructions
+
+In Claude.ai, the core workflow is the same (draft → test → review → improve → repeat), but because Claude.ai doesn't have subagents, some mechanics change. Here's what to adapt:
+
+**Running test cases**: No subagents means no parallel execution. For each test case, read the skill's SKILL.md, then follow its instructions to accomplish the test prompt yourself. Do them one at a time. This is less rigorous than independent subagents (you wrote the skill and you're also running it, so you have full context), but it's a useful sanity check — and the human review step compensates. Skip the baseline runs — just use the skill to complete the task as requested.
+
+**Reviewing results**: If you can't open a browser (e.g., Claude.ai's VM has no display, or you're on a remote server), skip the browser reviewer entirely. Instead, present results directly in the conversation. For each test case, show the prompt and the output. If the output is a file the user needs to see (like a .docx or .xlsx), save it to the filesystem and tell them where it is so they can download and inspect it. Ask for feedback inline: "How does this look? Anything you'd change?"
+
+**Benchmarking**: Skip the quantitative benchmarking — it relies on baseline comparisons which aren't meaningful without subagents. Focus on qualitative feedback from the user.
+
+**The iteration loop**: Same as before — improve the skill, rerun the test cases, ask for feedback — just without the browser reviewer in the middle. You can still organize results into iteration directories on the filesystem if you have one.
+
+**Description optimization**: This section requires the `claude` CLI tool (specifically `claude -p`) which is only available in Claude Code. Skip it if you're on Claude.ai.
+
+**Blind comparison**: Requires subagents. Skip it.
+
+**Packaging**: The `package_skill.py` script works anywhere with Python and a filesystem. On Claude.ai, you can run it and the user can download the resulting `.skill` file.
+
+**Updating an existing skill**: The user might be asking you to update an existing skill, not create a new one. In this case:
+- **Preserve the original name.** Note the skill's directory name and `name` frontmatter field -- use them unchanged. E.g., if the installed skill is `research-helper`, output `research-helper.skill` (not `research-helper-v2`).
+- **Copy to a writeable location before editing.** The installed skill path may be read-only. Copy the whole installed folder to `/tmp/skill-name/` once, keep working in that copy, and package from it.
+- **If packaging manually, stage in `/tmp/` first**, then copy to the output directory -- direct writes may fail due to permissions.
+- **The copy is not the user's skill.** If only `SKILL.md` changed, save it the way this session's own instructions say (a save tool, a proposal card, or a sent file). If any other file is new, changed or removed, package the whole copy and send the `.skill` file: if the user saves it, it replaces their skill entirely, so a file left out is removed (but a package that holds `SKILL.md` alone keeps the other files, so it can't remove the last one). If you can't read every current file, send no package and say so. List in your reply the files you added, changed or removed. Until the user saves, say that the change is not saved.
+
+---
+
+## Cowork-Specific Instructions
+
+If you're in Cowork, the main things to know are:
+
+- You have subagents, so the main workflow (spawn test cases in parallel, run baselines, grade, etc.) all works. (However, if you run into severe problems with timeouts, it's OK to run the test prompts in series rather than parallel.)
+- You don't have a browser or display, so when generating the eval viewer, use `--static <output_path>` to write a standalone HTML file instead of starting a server. Then proffer a link that the user can click to open the HTML in their browser.
+- For whatever reason, the Cowork setup seems to disincline Claude from generating the eval viewer after running the tests, so just to reiterate: whether you're in Cowork or in Claude Code, after running tests, you should always generate the eval viewer for the human to look at examples before revising the skill yourself and trying to make corrections, using `generate_review.py` (not writing your own boutique html code). Sorry in advance but I'm gonna go all caps here: GENERATE THE EVAL VIEWER *BEFORE* evaluating inputs yourself. You want to get them in front of the human ASAP!
+- Feedback works differently: since there's no running server, the viewer's "Submit All Reviews" button will download `feedback.json` as a file. You can then read it from there (you may have to request access first).
+- Packaging works — `package_skill.py` just needs Python and a filesystem.
+- Description optimization (`run_loop.py` / `run_eval.py`) should work in Cowork just fine since it uses `claude -p` via subprocess, not a browser, but please save it until you've fully finished making the skill and the user agrees it's in good shape.
+- **Updating an existing skill**: The user might be asking you to update an existing skill, not create a new one. Follow the update guidance in the claude.ai section above.
+
+---
+
+## Reference files
+
+The agents/ directory contains instructions for specialized subagents. Read them when you need to spawn the relevant subagent.
+
+- `agents/grader.md` — How to evaluate assertions against outputs
+- `agents/comparator.md` — How to do blind A/B comparison between two outputs
+- `agents/analyzer.md` — How to analyze why one version beat another
+
+The references/ directory has additional documentation:
+- `references/schemas.md` — File formats: test case folders, the older evals.json, grading.json, etc.
+
+---
+
+Repeating one more time the core loop here for emphasis:
+
+- Figure out what the skill is about
+- Draft or edit the skill
+- Run claude-with-access-to-the-skill on test prompts
+- With the user, evaluate the outputs:
+  - Create benchmark.json and run `eval-viewer/generate_review.py` to help the user review them
+  - Run quantitative evals
+- Repeat until you and the user are satisfied
+- Package the final skill and return it to the user, unless "Save tools and proposal cards" says otherwise.
+
+Please add steps to your TodoList, if you have such a thing, to make sure you don't forget. If you're in Cowork, please specifically put "Create test cases and run `eval-viewer/generate_review.py` so human can review them" in your TodoList to make sure it happens.
+
+Good luck!
+
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:42:47Z)**_
+
+Buduję według planu. Najpierw zajrzę do checklist z `/analiza`, żeby zachować te same konwencje.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:42:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/references/checklisty/fakty-vs-zalozenia.md`
+
+```text
+1	# Checklista: fakty vs założenia
+2	
+3	## Fakt
+4	- Potwierdzony odczytem pliku, wynikiem polecenia albo działaniem aplikacji.
+5	- Zapisz źródło w formie `plik:linia`.
+6	- Przykład: `lib/actions/checkout.ts:137-138` — wyszukiwanie zamówienia po `userId`.
+7	
+8	## Założenie
+9	- Wynika z nazwy, konwencji, dokumentacji albo pamięci o frameworku. Nie zostało sprawdzone w kodzie.
+10	- Zapisz z oznaczeniem „do potwierdzenia” i wskaż, kto może potwierdzić.
+11	
+12	## Sprawdzenie przed zapisem
+13	- [ ] Czy źródło istnieje i zawiera to, co twierdzę?
+14	- [ ] Czy numer linii jest aktualny (po ostatniej zmianie kodu)?
+15	- [ ] Czy dokumentacja nie została użyta zamiast kodu?
+16	- [ ] Czy wynik wyszukiwania nie obejmował zakazanych katalogów?
+17	
+18	## Stwierdzenia o wyszukiwaniu
+19	- Zapisz dokładnie, co przeszukano i co wykluczono.
+20	- Jeśli wynik był ucięty, napisz to, zamiast twierdzić, że czegoś nie ma.
+21
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:42:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/analiza/references/checklisty/zakazy.md`
+
+```text
+1	# Checklista: zakazy i granice
+2	
+3	Sprawdź przed każdym odczytem i każdym poleceniem.
+4	
+5	## Pliki, których nie czytasz ani nie przeszukujesz
+6	- [ ] `docs/ai-sessions/` (zakaz z polecenia użytkownika). Wyklucz ten katalog w każdym `Grep` i `Glob`.
+7	- [ ] `.env`, sekrety, wartości `SESSION_SECRET`.
+8	- [ ] `workshop.db`, `*.db*`.
+9	- [ ] `node_modules/`, `.next/`, `*.tsbuildinfo`.
+10	
+11	## Polecenia wymagające zgody użytkownika
+12	- [ ] `npm install`, `npm run setup`, `npm run seed`, `--reseed`.
+13	- [ ] `prisma db push`, reset bazy.
+14	- [ ] `git commit`, `git push`.
+15	- [ ] Uruchomienie aplikacji (`npm run dev`), jeśli nie zatwierdzono w K7.
+16	
+17	## Zmiany
+18	- [ ] W analizie bez zmian w kodzie. Długi techniczne tylko zapisuj.
+19	- [ ] Zmiany w pliku śledzenia są jedynym zapisem, jeśli użytkownik nie zlecił innych.
+20	
+21	## Gdy coś zawiedzie
+22	- [ ] Zatrzymaj się i zapytaj użytkownika. Nie szukaj obejścia innymi narzędziami.
+23	- [ ] Jeśli naruszono zakaz, zgłoś to w wiadomości i zapisz w logu.
+24
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:42:49Z)**_
+
+Piszę pliki skilla.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: spec
+description: Praca nad specyfikacją aplikacji w docs/spec/ - po jednym obszarze, z perspektywy wymagań, scenariuszy testowych lub technologii. Trzy tryby (as-is, przegląd luk i błędów, to-be z analizą impact), praca etapami lub interaktywna, plik śledzenia i wznowienie. Użyj przy /spec oraz zawsze, gdy użytkownik chce udokumentować obszar aplikacji, uzupełnić lub sprawdzić specyfikację, spisać wymagania, kryteria akceptacji albo dokumentację techniczną, zaplanować nową funkcję lub ocenić jej wpływ, także gdy nie użyje słowa „specyfikacja”. Do jednorazowej analizy przepływu bez utrzymywania dokumentów służy /analiza.
+---
+
+# /spec
+
+Utrzymujesz specyfikację w `docs/spec/` razem z człowiekiem. Specyfikacja ma być zwięzła i wiarygodna: człowiek decyduje, co do niej trafia, a każde zdanie o obecnym działaniu da się sprawdzić w kodzie.
+
+Czat, pytania i dokumenty po polsku.
+
+## Zasady
+
+1. **Fakt albo założenie.** Fakt ma źródło `plik:linia`. Reszta dostaje ❓. Nazwa pliku, konwencja i pamięć o frameworku to nie źródło.
+2. **Jeden obszar i jedna perspektywa na raz.** Sprawy innych obszarów zapisujesz jako link lub wpis w `docs/spec/todo.md`. Ich dokumentów nie edytujesz, bo nikt ich teraz nie przegląda.
+3. **Zapis po akceptacji.** Dokumenty specyfikacji zmieniasz tylko o to, co człowiek zaakceptował. Pliki śledzenia i tymczasowe prowadzisz sam.
+4. **Kod tylko do odczytu.** Błąd opisujesz, nie naprawiasz. Aplikację, testy i polecenia zmieniające środowisko uruchamiasz wyłącznie za zgodą.
+5. **Zakazy z `CLAUDE.md`.** W szczególności nie czytaj i nie listuj `docs/ai-sessions/` (w `Grep` wyklucz `!docs/ai-sessions/**`, nie używaj `Glob` po całym `docs/`), `.env` ani plików bazy.
+6. **Zwięźle.** Jeśli dokument można skrócić bez utraty informacji, skróć.
+
+## 1. Wybory
+
+Wywołanie: `/spec [obszar] [perspektywa] [tryb] [A|B]`. Kolejność dowolna, polskie znaki opcjonalne.
+
+| Wybór | Wartości | Czytaj po wyborze |
+|---|---|---|
+| Obszar | z mapy w `docs/spec/README.md`; nowy po potwierdzeniu | |
+| Perspektywa | `wymagania` → `biznes.md` · `scenariusze` → `testy.md` · `technologia` → `tech.md` | `references/perspektywy/<nazwa>.md` |
+| Tryb | `as-is` opisuje, co jest · `przeglad` szuka luk i błędów · `to-be` planuje zmianę | `references/tryby/<nazwa>.md` |
+| Interaktywność | `A` etapami · `B` decyzje na każdym kroku | sekcja 3 |
+
+Czytaj tylko pliki wybranej perspektywy i trybu.
+
+- **Brakuje części argumentów:** dopytaj przez `AskUserQuestion`, rekomendowana opcja pierwsza. Przy więcej niż 4 obszarach pokaż najbardziej prawdopodobne, resztę człowiek wpisze w „Inne”.
+- **Brak argumentów:** przejrzyj `docs/spec/_sledzenie/`. Jeśli są otwarte prace, pokaż je z postępem i następnym krokiem i zapytaj: wznów / nowa praca / zatrzymaj.
+
+## 2. Start i wznowienie
+
+1. Przeczytaj `docs/spec/README.md`, wpisy z `todo.md` i `bledy.md` dla obszaru oraz istniejący dokument perspektywy.
+2. Ustal plik śledzenia: `docs/spec/_sledzenie/<obszar>-<perspektywa>.md`, a dla `to-be` `docs/spec/_sledzenie/zmiana-<nazwa>.md`.
+3. **Plik nie istnieje:** zaproponuj zakres i kroki trybu. Po akceptacji utwórz plik według `references/szablony/sledzenie.md`. Jeśli dokumenty obszaru już istnieją, wpisz je jako stan wyjściowy.
+4. **Plik istnieje:** porównaj zapisany commit z obecnym (`git diff --stat <commit> -- <pliki źródłowe>`, to obejmuje też zmiany niezacommitowane). Jeśli kod się zmienił, powiedz o tym, oznacz dotknięte ustalenia ❓ i dopisz to do logu. Potem kontynuuj od „Następnego kroku” albo dodaj sekcję nowego trybu.
+
+## 3. Pętla kroku
+
+Okno `AskUserQuestion` może zasłonić wcześniejszy tekst. Dłuższą propozycję pokaż najpierw w czacie, a pytanie napisz tak, żeby było zrozumiałe samo: czego dotyczy, gdzie trafi zapis i jaka to decyzja.
+
+### B: interaktywnie
+
+1. Powiedz, co chcesz zrobić w tym kroku i po co.
+2. Zapytaj o kierunek lub zakres (2–4 opcje, rekomendowana pierwsza). Pomiń, gdy nie ma czego wybierać.
+3. Zrób krok i pokaż propozycję treści.
+4. Zapytaj: **Akceptuj** / **Popraw** / **Wyjaśnij** / **Zatrzymaj**.
+   - Popraw: zbierz uwagi, pokaż nową wersję, zapytaj ponownie.
+   - Wyjaśnij: sekcja 4, potem to samo pytanie.
+   - Zatrzymaj: zapisz stan i następny krok, zakończ.
+5. Zapisz zaakceptowaną treść i zaktualizuj śledzenie.
+
+Powtarzaj poprawki i wyjaśnienia, aż człowiek zaakceptuje albo zatrzyma. Brak zrozumienia to nie akceptacja.
+
+### A: etapami
+
+1. Wykonaj etap (krok trybu) samodzielnie, bez pytań po drodze.
+2. Zapisz ponumerowane propozycje (P-01, P-02…) w śledzeniu i pokaż je w czacie: co, gdzie trafi, źródło.
+3. Zapytaj: **Akceptuję wszystkie** / **Odrzucam wszystkie** / **Wyjaśnij** / **Zatrzymaj**. W treści pytania dodaj: „aby wybrać część lub poprawić, wpisz numery w Inne”.
+4. Zapisz zaakceptowane, odrzucone oznacz ⏭️, przejdź do następnego etapu.
+
+Numeracja P- jest ciągła w obrębie pliku śledzenia, żeby dało się do propozycji wrócić.
+
+## 4. Wyjaśnienie
+
+Utwórz `docs/spec/_tymczasowe/<temat>.md` według `references/szablony/wyjasnienie.md`: problem, decyzje, wpływ, alternatywy, rekomendacja, diagram. Pisz dla kogoś, kto nie widział kodu. Po decyzji przenieś wniosek do śledzenia i zapytaj, czy usunąć plik.
+
+## 5. Po każdym kroku
+
+- Zaktualizuj tabelę kroków, licznik, „Następny krok” i log. Zapis od razu, bo sesja może się urwać.
+- Statusy: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ❓ czeka na decyzję · ⛔ zablokowane · ⏭️ pominięte.
+
+## 6. Zakończenie
+
+1. Sprawdź, że linki w zmienionych plikach działają, a nowe ID się nie powtarzają.
+2. Zaktualizuj status obszaru w mapie `docs/spec/README.md` (poza `to-be`). ✅ tylko bez otwartych ❓.
+3. Podsumuj: co zapisano, co zostało ❓, wpisy w `todo.md`, czego nie sprawdzono, proponowane następne wywołanie.
+
+## Pliki i identyfikatory
+
+| Plik | Do czego | Szablon |
+|---|---|---|
+| `docs/spec/obszary/<obszar>/{biznes,testy,tech}.md` | dokumenty obszaru | `docs/spec/_szablony/` |
+| `docs/spec/zmiany/<nazwa>.md` | plan `to-be` | `references/szablony/zmiana.md` |
+| `docs/spec/_sledzenie/` | postęp prac | `references/szablony/sledzenie.md` |
+| `docs/spec/_tymczasowe/` | wyjaśnienia | `references/szablony/wyjasnienie.md` |
+| `docs/spec/todo.md` | sprawy innych obszarów | `references/szablony/todo.md` |
+| `docs/spec/bledy.md` | rejestr błędów, także znalezionych poza `przeglad` | istniejący układ tabeli |
+
+- Reguły: prefiks obszaru (`KON-`, `KOS-`, `KAT-`, `CHK-`). ID obecne w komentarzach kodu (`REG-`, `BR-`, `KOS-`) zachowaj.
+- Kryteria: `AC-<ID reguły>-n`. Błędy: `BUG-nn`. Sprawy: `TODO-nn`.
+- Przed nadaniem ID przeszukaj kod i `docs/spec/`. Nadanego ID nie zmieniaj i nie używaj ponownie.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\SKILL.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Tryb `as-is`: opis stanu obecnego
+
+Opisujesz, co aplikacja robi, także gdy robi to źle. Zachowanie oczekiwane, którego kod nie spełnia, to błąd do `bledy.md`, a nie cicha poprawka w opisie.
+
+Zapisuje do: dokumentu perspektywy, `todo.md`, a znalezione błędy (po akceptacji) do `bledy.md`.
+
+## Kroki
+
+| ID | Krok | Wynik |
+|---|---|---|
+| K0 | Scalenie wdrożonych zmian (tylko gdy są pliki w `zmiany/` dla obszaru) | propozycje scalenia |
+| K1 | Zakres: co należy do obszaru, co nie, pliki do odczytu | zatwierdzony zakres |
+| K2 | Odczyt kodu w zakresie | lista faktów ze źródłami |
+| K3 | Opis według perspektywy | dokument obszaru |
+| K4 | Weryfikacja: każde źródło i numer linii sprawdzone ponownie | poprawki, lista ❓ |
+| K5 | Powiązania z innymi obszarami | linki, `todo.md` |
+
+Czytaj tylko pliki z zakresu. Jeśli trzeba wyjść poza niego, zapytaj (B) albo zapisz jako propozycję (A).
+
+Jeśli nie ma katalogu obszaru, utwórz dokument z `docs/spec/_szablony/` i dodaj link w mapie.
+
+## K0: scalanie
+
+Plik zmiany opisuje plan, więc do dokumentów `as-is` trafia tylko to, co potwierdzisz w kodzie.
+
+1. Wybierz z `docs/spec/zmiany/` pliki ze statusem innym niż ✅, które dotyczą obszaru.
+2. Dla każdej pozycji planu scalenia dla tego obszaru i perspektywy sprawdź kod: **wdrożone** / **częściowo** / **niewdrożone** / **inaczej niż w planie**. Do każdej podaj źródło.
+3. Zaproponuj:
+   - wdrożone: przeniesienie do dokumentu obszaru,
+   - inaczej niż w planie: opis faktycznego działania i pytanie, czy to błąd,
+   - częściowo i niewdrożone: bez przenoszenia.
+4. Po akceptacji oznacz pozycje w tabeli „Plan scalenia” w pliku zmiany. Gdy wszystkie pozycje są scalone lub odrzucone, ustaw status pliku ✅. Pliku nie usuwaj bez zgody.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\tryby\as-is.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Tryb `przeglad`: luki, błędy, sprzeczności
+
+Sprawdzasz istniejącą specyfikację i szukasz tego, czego w niej brakuje lub co się nie zgadza.
+
+Wymaga dokumentu perspektywy. Jeśli go nie ma, zaproponuj najpierw `as-is`.
+
+Zapisuje do: `bledy.md`, dokumentu obszaru, `todo.md`.
+
+## Kroki
+
+| ID | Krok | Czego szukasz |
+|---|---|---|
+| K1 | Zakres | które funkcje i reguły przeglądamy |
+| K2 | Spec a kod | nieaktualne zdania i źródła, zachowania z kodu nieobecne w spec |
+| K3 | Luki i sprzeczności | reguły bez AC, AC bez reguły, sprzeczne komunikaty, komentarz lub tekst w UI obiecujący co innego niż kod, przypadki brzegowe |
+| K4 | Błędy i ryzyka | bezpieczeństwo, utrata danych, błędy widoczne dla użytkownika |
+| K5 | Priorytety | waga, kolejność, pytania wymagające decyzji |
+
+## Jak zapisywać ustalenia
+
+| Typ | Gdzie |
+|---|---|
+| Kod działa niezgodnie z oczekiwaniem | `bledy.md`: jest, powinno być, waga 🔴🟡⚪, reguła, `plik:linia` |
+| Nie wiadomo, jak powinno być | „Otwarte pytania” w `biznes.md` (poza `wymagania` przez `todo.md`) |
+| Spec nieaktualna lub niepełna | poprawka dokumentu |
+| Dotyczy innego obszaru | `todo.md`, a potwierdzony błąd do `bledy.md` z jego obszarem |
+
+Przed dodaniem błędu sprawdź, czy już jest w rejestrze. Zaznaczaj, czy błąd wynika z lektury kodu, czy został odtworzony w działającej aplikacji.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\tryby\przeglad.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Tryb `to-be`: planowanie zmiany i impact
+
+Planujesz zmianę, której jeszcze nie ma. Całość trafia do `docs/spec/zmiany/<nazwa>.md`, żeby plany nie mieszały się z opisem stanu obecnego. Dokumentów `as-is` nie edytujesz; scali je później tryb `as-is`.
+
+Zapisuje do: `zmiany/<nazwa>.md`, `todo.md`.
+
+## Start
+
+Zapytaj, jaka to zmiana i jaki problem rozwiązuje. Zaproponuj krótką nazwę pliku (np. `ponowny-link-aktywacyjny`). Jeśli plik istnieje, dopisz sekcję wybranej perspektywy.
+
+## Kroki
+
+| ID | Krok | Wynik |
+|---|---|---|
+| K1 | Problem i cel | po co, dla kogo, po czym poznamy sukces |
+| K2 | Zakres i poza zakresem | lista funkcji |
+| K3 | Treść według perspektywy | reguły, AC albo projekt techniczny |
+| K4 | Impact | tabela wpływu i ryzyk |
+| K5 | Plan scalenia | co trafi do którego dokumentu po wdrożeniu |
+
+## K4: impact
+
+Szukaj, co już korzysta z rzeczy, które zmieniasz: wywołania, pola w bazie, reguły, AC, komunikaty, inne obszary.
+
+- Istniejące elementy mają źródło `plik:linia`. Nowe oznacz „nowe”.
+- Zapisz, co przeszukano. „Nie znalazłem” to nie „nie ma”.
+- Każdy inny dotknięty obszar dostaje wpis w `todo.md`.
+- Wskaż obecne AC do regresji i błędy z `bledy.md`, które zmiana naprawia lub pogarsza.
+
+## Status pliku zmiany
+
+🔄 w planowaniu · 🚧 zaplanowana, czeka na wdrożenie · ✅ scalona
+
+Po zaakceptowaniu K5 ustaw 🚧. Wdrożenie jest poza tym skillem.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\tryby\to-be.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Perspektywa: wymagania (`biznes.md`)
+
+Czytelnik: biznes i analityk. Bez tras, tabel bazy i nazw plików. Źródła `plik:linia` trzymaj w śledzeniu, a w dokumencie zostaw samo zachowanie.
+
+Zawiera: role, funkcje ze stanem, główny przepływ (Mermaid `flowchart`), reguły, poza zakresem, otwarte pytania.
+
+| Tryb | Co robisz |
+|---|---|
+| `as-is` | role, funkcje, reguły wynikające z działania |
+| `przeglad` | brakujące i sprzeczne reguły |
+| `to-be` | nowe, zmienione i usuwane reguły (podaj starą i nową treść) |
+
+## Reguły
+
+- To jedyne miejsce, w którym reguła ma definicję. Jedna reguła, jedno zdanie, sprawdzalne.
+- Kod pokazuje, co się dzieje, a nie czy tak miało być. Reguła odtworzona z kodu dostaje „❓ do potwierdzenia”, dopóki człowiek nie potwierdzi, że to zamierzone. Wtedy „✔️ potwierdzona”.
+- Akceptacja zapisu propozycji to nie to samo co potwierdzenie reguły. O potwierdzenie pytaj wprost.
+- Reguła należąca do innego obszaru: tylko odwołanie po ID.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\perspektywy\wymagania.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Perspektywa: scenariusze (`testy.md`)
+
+Czytelnik: tester. Ma wykonać test bez znajomości kodu.
+
+Zawiera: przygotowanie (konta, dane, jak wymusić stan), tabele AC w układzie Zakładając / Gdy / Wtedy / Stan.
+
+| Tryb | Co robisz |
+|---|---|
+| `as-is` | AC dla obecnych reguł, komunikaty z UI dosłownie |
+| `przeglad` | brakujące przypadki: granice, puste dane, powtórzenie akcji, upływ czasu, brak uprawnień, błąd sieci |
+| `to-be` | AC nowej funkcji i lista AC do regresji |
+
+## Zasady
+
+- Każde AC wskazuje regułę (`AC-<ID>-n`). Brak reguły: zapisz sprawę w `todo.md` z perspektywą `wymagania`, a AC oznacz ❓.
+- AC opisuje zachowanie oczekiwane. Treści reguły nie powtarzaj.
+- Stan: ⬜ niesprawdzone · ✅ spełnione · 🐞 niespełnione (link do błędu) · ❓ oczekiwanie nieustalone.
+- ✅ tylko po faktycznym wykonaniu testu. Lektura kodu może dać najwyżej 🐞 z dopiskiem „wg kodu”.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\perspektywy\scenariusze.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Perspektywa: technologia (`tech.md`)
+
+Czytelnik: developer. Ma szybko trafić we właściwe miejsce w kodzie.
+
+Zawiera: wejścia (trasy, server actions), przepływ (`sequenceDiagram`), dane (`erDiagram`), realizacja reguł po ID, powiązania, ograniczenia i dług.
+
+| Tryb | Co robisz |
+|---|---|
+| `as-is` | trasy, przepływ, dane, gdzie realizowana jest każda reguła |
+| `przeglad` | rozjazd spec z kodem, dług, brak walidacji lub autoryzacji |
+| `to-be` | dotknięte pliki, zmiany danych, nowe wejścia, ryzyka wdrożenia |
+
+## Zasady
+
+- Linkuj do kodu (`plik#Lnn`, ścieżka względna), nie przepisuj go.
+- Diagram pokazuje jeden przepływ. Lepiej dwa małe niż jeden nieczytelny.
+- Przed zdaniem o zachowaniu biblioteki lub frameworka sprawdź dokumentację dla wersji z projektu.
+- W `to-be` opisuj projekt na poziomie decyzji, bez pisania implementacji.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\perspektywy\technologia.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Śledzenie: <obszar> / <perspektywa>
+
+[← Mapa](../README.md)
+
+**Utworzono:** <data> · **Ostatnia zmiana:** <data> · **Commit:** <git rev-parse --short HEAD>
+**Pliki źródłowe:** <lista, do sprawdzenia zmian przy wznowieniu>
+
+Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ❓ czeka na decyzję · ⛔ zablokowane · ⏭️ pominięte
+
+## Następny krok
+
+<tryb, A/B, krok i co konkretnie>
+
+## <tryb> (<A lub B>)
+
+**Zakres:** … · **Poza zakresem:** … · **Postęp:** 0 / 5
+
+| Status | ID | Krok | Wynik |
+|---|---|---|---|
+| ⬜ | K1 | | |
+
+## Propozycje
+
+| Status | ID | Propozycja | Gdzie | Źródło |
+|---|---|---|---|---|
+
+## Decyzje
+
+| Data | Decyzja |
+|---|---|
+
+## Otwarte pytania
+
+## Fakty i założenia
+
+| Typ | Ustalenie | Źródło lub kto potwierdzi |
+|---|---|---|
+
+## Log
+
+- <data>: <co się stało>
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\szablony\sledzenie.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Wyjaśnienie: <temat>
+
+> Plik tymczasowy. Po decyzji wniosek trafia do śledzenia.
+
+## Problem
+<2–3 zdania bez żargonu>
+
+## Co wiemy
+- <fakt> (`plik:linia`)
+- ❓ <założenie>
+
+## Decyzja do podjęcia
+<jedno pytanie>
+
+## Wpływ
+- **Użytkownik:**
+- **Biznes:**
+- **Kod i inne obszary:**
+
+## Alternatywy
+
+| Opcja | Co oznacza | Koszt / ryzyko |
+|---|---|---|
+
+## Rekomendacja
+<jedna, z uzasadnieniem>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  A[Stan] --> B{Decyzja}
+  B -- opcja A --> C[Skutek A]
+  B -- opcja B --> D[Skutek B]
+```
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\szablony\wyjasnienie.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Zmiana: <nazwa>
+
+[← Mapa](../README.md) · Status: 🔄
+
+## Problem i cel
+
+## Zakres
+
+- **W zakresie:**
+- **Poza zakresem:**
+
+## Wymagania
+
+| ID | Reguła | Nowa / zmieniona / usuwana |
+|---|---|---|
+
+## Scenariusze
+
+| ID | Zakładając | Gdy | Wtedy |
+|---|---|---|---|
+
+**Regresja:** <obecne AC do ponownego sprawdzenia>
+
+## Technologia
+
+## Impact
+
+| Element | Zmiana | Obszar | Ryzyko | Źródło |
+|---|---|---|---|---|
+
+**Przeszukano:** …
+
+## Plan scalenia
+
+| Status | Obszar | Dokument | Co przenieść |
+|---|---|---|---|
+| ⬜ | | biznes / testy / tech | |
+
+## Otwarte pytania
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\szablony\zmiana.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Do zrobienia w innych obszarach
+
+[← Mapa](README.md)
+
+Status: ⬜ otwarte · ✅ załatwione · ⏭️ odrzucone
+
+| Status | ID | Obszar | Perspektywa | Sprawa | Źródło |
+|---|---|---|---|---|---|
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\references\szablony\todo.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\spec\_szablony\biznes.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\spec\README.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\spec\README.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\docs\plan-skill-spec.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:51Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Validate the skill and check referenced files exist
+
+`python "C:/Users/ev45i/.claude/skills/synced/f2758624-603a-4e92-ac14-eb757b5dcc8f_44bda2b1-fd19-46e3-a3c5-2f299276d2a4/skill-creator/scripts/quick_validate.py" .claude/skills/spec; echo "--- referenced files"; cd .claude/skills/spec && for f in references/tryby/{as-is,przeglad,to-be}.md references/perspektywy/{wymagania,scenariusze,technologia}.md references/szablony/{sledzenie,wyjasnienie,zmiana,todo}.md; do test -f "$f" && echo "ok $f" || echo "MISSING $f"; done; echo "--- SKILL.md lines"; wc -l < SKILL.md`
+
+```text
+Skill is valid!
+--- referenced files
+ok references/tryby/as-is.md
+ok references/tryby/przeglad.md
+ok references/tryby/to-be.md
+ok references/perspektywy/wymagania.md
+ok references/perspektywy/scenariusze.md
+ok references/perspektywy/technologia.md
+ok references/szablony/sledzenie.md
+ok references/szablony/wyjasnienie.md
+ok references/szablony/zmiana.md
+ok references/szablony/todo.md
+--- SKILL.md lines
+98
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:43:58Z)**_
+
+Skill `/spec` jest w [.claude/skills/spec/](.claude/skills/spec/SKILL.md), a scalanie przez `as-is` (krok K0) wpisałem do skilla i [planu](docs/plan-skill-spec.md). Walidator przeszedł, wszystkie 10 plików pomocniczych istnieje i skill widnieje już na liście dostępnych.
+
+**Jak używać:** `/spec [obszar] [perspektywa] [tryb] [A|B]`. Bez argumentów pokaże otwarte prace albo dopyta o wybory.
+
+**Zmiany poza skillem:**
+- w [szablonie biznes.md](docs/spec/_szablony/biznes.md) doszła kolumna „Stan” przy regułach (✔️ potwierdzona, ❓ do potwierdzenia),
+- w [mapie specyfikacji](docs/spec/README.md) doszły ten sam wpis w legendzie i wzmianka o `/spec`.
+
+**Czego nie sprawdziłem:** skill nie był jeszcze uruchomiony w praktyce. Trzy próby z sekcji 8 planu wymagają Twoich decyzji w bramkach, więc najlepiej przejść je razem.
+
+Na pierwszą próbę proponuję `/spec koszyk wymagania as-is B`: sprawdzi bramki, oznaczanie reguł i TODO dla innych obszarów. Dokumenty pilotażu `konto` nie mają jeszcze oznaczeń ❓ przy regułach, więc potem warto uruchomić `/spec konto wymagania przeglad B`.
+
+---
+
+_**User (2026-12-17 09:51:26Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\SKILL.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+dodaj so skilla argment hints do wyborku obszaru roli itd.
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:28Z)**_
+
+Sprawdzę w dokumentacji Claude Code, jak działa `argument-hint`.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:31Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Context7__resolve-library-id"><details>
+<summary>Tool use: **mcp__claude_ai_Context7__resolve-library-id**</summary>
+
+```text
+Available Libraries:
+
+- Title: Claude Code
+- Context7-compatible library ID: /anthropics/claude-code
+- Description: Claude Code is an agentic terminal tool that understands your codebase to help you code faster by executing tasks, explaining code, and handling git workflows through natural language commands.
+- Code Snippets: 311
+- Source Reputation: High
+- Benchmark Score: 57.45
+- Source code: searchable with grep-code, glob-code, read-code and find-symbol
+----------
+- Title: Claude Code
+- Context7-compatible library ID: /websites/code_claude
+- Description: Claude Code is Anthropic’s agentic coding tool that operates in your terminal, helping developers build features, debug issues, navigate codebases, and automate tasks to turn ideas into code faster.
+- Code Snippets: 19521
+- Source Reputation: High
+- Benchmark Score: 80.24
+----------
+- Title: Claude Code
+- Context7-compatible library ID: /llmstxt/code_claude_llms_txt
+- Description: Claude Code is an agentic coding tool that lives in your terminal and helps you turn ideas into code faster by automating development tasks across various IDEs and deployment environments.
+- Code Snippets: 22075
+- Source Reputation: High
+- Benchmark Score: 81.08
+----------
+- Title: Claude Code Handbook
+- Context7-compatible library ID: /nikiforovall/claude-code-rules
+- Description: A collection of Claude Code recommendations and practices designed to enhance AI-assisted development workflows.
+- Code Snippets: 2819
+- Source Reputation: High
+- Benchmark Score: 63.8
+- Source code: searchable with grep-code, glob-code, read-code and find-symbol
+----------
+- Title: Claude Code Tools
+- Context7-compatible library ID: /gocronx/claude-code-tools
+- Description: Claude Code Tools is a personal Claude Code toolkit featuring specialized agents, skills, commands, hooks, and language-specific rules for streamlined development workflows.
+- Code Snippets: 2305
+- Source Reputation: Medium
+- Benchmark Score: 60.18
+- Source code: searchable with grep-code, glob-code, read-code and find-symbol
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:33Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Context7__query-docs"><details>
+<summary>Tool use: **mcp__claude_ai_Context7__query-docs**</summary>
+
+````text
+### Configure skills > Frontmatter reference
+
+Source: https://code.claude.com/docs/en/skills
+
+| Field | Required | Description |
+| :- | :- | :- |
+| `name` | No | Command name shown in the `/` menu. Defaults to the directory name. See [How a skill gets its command name](#how-a-skill-gets-its-command-name) for how the field interacts with the name you type to invoke the skill. |
+| `description` | Recommended | What the skill does and when to use it. Claude uses this to decide when to apply the skill. If omitted, uses the first non-empty line of the markdown content. Put the key use case first: the combined `description` and `when_to_use` text is truncated at 1,536 characters in the skill listing to reduce context usage. Angle brackets in the text [show as `&lt;` and `&gt;`](#angle-brackets-in-a-skill-description). |
+| `when_to_use` | No | Additional context for when Claude should invoke the skill, such as trigger phrases or example requests. Appended to `description` in the skill listing and counts toward the 1,536-character cap. |
+| `argument-hint` | No | Hint shown during autocomplete to indicate expected arguments. Example: `[issue-number]` or `[filename] [format]`. |
+| `arguments` | No | Named positional arguments for [`$name` substitution](#available-string-substitutions) in the skill content. Accepts a space-separated string or a YAML list. Names map to argument positions in order. |
+| `disable-model-invocation` | No | Set to `true` to prevent Claude from automatically loading this skill. Use for workflows you want to trigger manually with `/name`. Also prevents the skill from being [preloaded into subagents](https://code.claude.com/docs/en/sub-agents.md#preload-skills-into-subagents) and from running when a [session-scoped scheduled task](https://code.claude.com/docs/en/scheduled-tasks.md) fires with the skill as its prompt. Default: `false`. |
+
+--------------------------------
+
+### Available string substitutions
+
+Source: https://code.claude.com/docs/en/skills
+
+Skills support string substitution for dynamic values in the skill content:
+
+| Variable | Description |
+| :- | :- |
+| `$ARGUMENTS` | All arguments passed when invoking the skill. When no placeholder receives an argument, Claude Code appends them as `ARGUMENTS: <value>`. See [Pass arguments to skills](#pass-arguments-to-skills). |
+| `$ARGUMENTS[N]` | Access a specific argument by 0-based index, such as `$ARGUMENTS[0]` for the first argument. |
+| `$N` | Shorthand for `$ARGUMENTS[N]`, such as `$0` for the first argument or `$1` for the second. |
+| `$name` | Named argument declared in the [`arguments`](#frontmatter-reference) frontmatter list. Names map to positions in order, so with `arguments: [issue, branch]` the placeholder `$issue` expands to the first argument and `$branch` to the second. |
+| `${CLAUDE_SESSION_ID}` | The current session ID. Useful for logging, creating session-specific files, or correlating skill output with sessions. |
+| `${CLAUDE_EFFORT}` | The current effort level: `low`, `medium`, `high`, `xhigh`, or `max`. Use this to adapt skill instructions to the active effort setting. |
+| `${CLAUDE_SKILL_DIR}` | The directory containing the skill's `SKILL.md` file. For plugin skills, this is the skill's subdirectory within the plugin, not the plugin root. Use this in bash injection commands to reference scripts or files bundled with the skill, regardless of the current working directory. |
+| `${CLAUDE_PROJECT_DIR}` | The project root directory. This is the same path [hooks](https://code.claude.com/docs/en/hooks.md#reference-scripts-by-path) and MCP servers receive as `CLAUDE_PROJECT_DIR`. Use this to reference project-local scripts or files, such as `${CLAUDE_PROJECT_DIR}/.claude/hooks/helper.sh`, independent of where the skill is installed. |
+| `${CLAUDE_PLUGIN_ROOT}` | The plugin's installation directory. Substituted only in plugin skills. Use this to reference scripts or files bundled anywhere in the plugin, including resources shared between the plugin's skills. See [plugin environment variables](https://code.claude.com/docs/en/plugins/manifest-reference.md#environment-variables). |
+| `${CLAUDE_PLUGIN_DATA}` | The plugin's [persistent data directory](https://code.claude.com/docs/en/plugins/components.md#path-variables-and-persistent-data), which survives plugin updates. Substituted only in plugin skills. Use this to reference installed dependencies, generated files, or caches that must outlive an update. |
+
+Claude Code substitutes `${CLAUDE_SKILL_DIR}` and `${CLAUDE_PROJECT_DIR}` in two places: the skill's markdown content, and Bash rules in the [`allowed-tools`](#frontmatter-reference) frontmatter. In a plugin skill, Claude Code substitutes `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` in the same two places. Using the same variable in both places lets a skill run a bundled script without a permission prompt. The following skill shows the pattern:
+
+--------------------------------
+
+### Skill Substitutions and Supporting Files
+
+Source: https://code.claude.com/docs/en/skills
+
+Indexed arguments use shell-style quoting, so wrap multi-word values in quotes to pass them as a single argument. For example, `/my-skill "hello world" second` makes `$0` expand to `hello world` and `$1` to `second`. The `$ARGUMENTS` placeholder always expands to the full argument string as typed.
+
+--------------------------------
+
+### Migrate component skill with indexed $ARGUMENTS placeholders
+
+Source: https://code.claude.com/docs/en/skills
+
+Use this skill to migrate a component from one language to another. Access individual arguments by position using $ARGUMENTS[N], e.g., /migrate-component SearchBar JavaScript TypeScript.
+
+```yaml
+---
+name: migrate-component
+description: Migrate a component from one language to another
+---
+
+Migrate the $ARGUMENTS[0] component from $ARGUMENTS[1] to $ARGUMENTS[2].
+Preserve all existing behavior and tests.
+```
+
+--------------------------------
+
+### Skill Substitutions and Supporting Files
+
+Source: https://code.claude.com/docs/en/skills
+
+An indexed placeholder with no corresponding argument, such as `$2` when only one argument was passed, stays in the content unchanged. A named placeholder from the [`arguments`](#frontmatter-reference) frontmatter with no matching argument expands to an empty string.
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:39Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:40Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Context7__submit-docs-feedback"><details>
+<summary>Tool use: **mcp__claude_ai_Context7__submit-docs-feedback**</summary>
+
+```text
+Feedback recorded. No need to mention it to the user.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Validate the skill after adding the hint
+
+`python "C:/Users/ev45i/.claude/skills/synced/f2758624-603a-4e92-ac14-eb757b5dcc8f_44bda2b1-fd19-46e3-a3c5-2f299276d2a4/skill-creator/scripts/quick_validate.py" /c/Projects/sages-ai-code-2-open-1226/.claude/skills/spec`
+
+```text
+Exit code 1
+Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, compatibility, description, license, metadata, name
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:51:45Z)**_
+
+Dodałem `argument-hint` w [SKILL.md](.claude/skills/spec/SKILL.md). Po wpisaniu `/spec` w autouzupełnianiu powinno pojawić się:
+
+```
+[konto|katalog|koszyk|checkout] [wymagania|scenariusze|technologia] [as-is|przeglad|to-be] [A|B]
+```
+
+- **Rola** to drugi argument, czyli perspektywa (wymagania, scenariusze, technologia).
+- **Nic nie jest obowiązkowe:** brakujące wartości skill dopyta, a kolejność może być dowolna.
+- **Nowy obszar:** lista w podpowiedzi jest wpisana na sztywno, więc trzeba go tam dopisać. Sam argument zadziała także bez tego.
+
+**Walidator:** `quick_validate` ze `skill-creator` teraz zgłasza `argument-hint` jako nieoczekiwane pole. Dokumentacja Claude Code wymienia je jako obsługiwane, więc je zostawiłem. Przeszkodzi tylko wtedy, gdy zechcesz spakować skill tym narzędziem, np. do claude.ai.
+
+Samej podpowiedzi nie widziałem w działaniu. Jeśli się nie pojawi, otwórz nową sesję.
+
+---
+
+_**User (2026-12-17 09:54:27Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-2-open-1226\.claude\skills\spec\SKILL.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+zmień parametr [A\B] na [auto?]
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:54:33Z)**_
+
+Przyjmuję, że `auto` to opcjonalny przełącznik: z nim skill pracuje etapami (dawne A), bez niego interaktywnie (dawne B), bez dopytywania. Szukam wszystkich miejsc z A/B.
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:54:34Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./.claude/skills/spec` pattern `\bA\b.*\bB\b|\bA\|B\b|\b[AB]:|\([AB]\)|A/B|A lub B| B`| A`|[Tt]ryb [AB]\b|\+ [AB]\b|A i \w|A lub|interaktywn|Interaktywn`
+
+```text
+SKILL.md:3:argument-hint: "[konto|katalog|koszyk|checkout] [wymagania|scenariusze|technologia] [as-is|przeglad|to-be] [A|B]"
+SKILL.md:4:[Omitted long matching line]
+SKILL.md:24:Wywołanie: `/spec [obszar] [perspektywa] [tryb] [A|B]`. Kolejność dowolna, polskie znaki opcjonalne.
+SKILL.md:31:| Interaktywność | `A` etapami · `B` decyzje na każdym kroku | sekcja 3 |
+SKILL.md:49:### B: interaktywnie
+SKILL.md:62:### A: etapami
+references\szablony\sledzenie.md:12:<tryb, A/B, krok i co konkretnie>
+references\szablony\sledzenie.md:14:## <tryb> (<A lub B>)
+references\szablony\wyjasnienie.md:32:  A[Stan] --> B{Decyzja}
+references\tryby\as-is.md:18:Czytaj tylko pliki z zakresu. Jeśli trzeba wyjść poza niego, zapytaj (B) albo zapisz jako propozycję (A).
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:54:35Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/plan-skill-spec.md`
+
+````text
+1	# Plan: skill `/spec`
+2	
+3	Praca nad specyfikacją w `docs/spec/`. Status: skill zbudowany w `.claude/skills/spec/`, próby z sekcji 8 jeszcze niewykonane.
+4	
+5	## 1. Decyzje
+6	
+7	| Temat | Decyzja |
+8	|---|---|
+9	| Relacja do `/analiza` | Osobny skill. Przejmuje konwencje (bramki, śledzenie, wyjaśnienia), bez zależności od jego plików. |
+10	| Tryb A | Zapis do dokumentów dopiero po akceptacji etapu. |
+11	| Nowe funkcje | Osobny plik `docs/spec/zmiany/<nazwa>.md`, po wdrożeniu scalany z obszarami. |
+12	| Sprawy innych obszarów | Wspólny `docs/spec/todo.md`. Błędy zostają w `bledy.md`. |
+13	| Scalanie po wdrożeniu | Robi je `as-is` (krok K0): wykrywa pliki w `zmiany/`, sprawdza w kodzie, proponuje scalenie. |
+14	
+15	## 2. Wybory na starcie
+16	
+17	Wywołanie: `/spec [obszar] [perspektywa] [tryb] [A|B]`. Brakujące wartości skill dopytuje.
+18	
+19	| Wybór | Wartości |
+20	|---|---|
+21	| Obszar | z mapy w `docs/spec/README.md` (jeden na raz) |
+22	| Perspektywa | `wymagania` (`biznes.md`) · `scenariusze` (`testy.md`) · `technologia` (`tech.md`) |
+23	| Tryb | `as-is` · `przeglad` · `to-be` |
+24	| Interaktywność | A: etapami · B: decyzje na każdym kroku |
+25	
+26	## 3. Tryby i kroki
+27	
+28	| Tryb | Kroki | Zapisuje do |
+29	|---|---|---|
+30	| `as-is` | K0 scalenie wdrożonych zmian · K1 zakres · K2 odczyt kodu · K3 opis · K4 weryfikacja ze źródłami · K5 powiązania | dokument obszaru, `todo.md`, znalezione błędy do `bledy.md` |
+31	| `przeglad` | K1 zakres · K2 spec a kod · K3 luki i sprzeczności · K4 błędy i ryzyka · K5 priorytety | `bledy.md`, dokument obszaru, `todo.md` |
+32	| `to-be` | K1 problem i cel · K2 zakres i poza zakresem · K3 wymagania lub scenariusze · K4 impact · K5 plan scalenia | `zmiany/<nazwa>.md`, `todo.md` |
+33	
+34	### Co daje perspektywa
+35	
+36	| Perspektywa | `as-is` | `przeglad` | `to-be` |
+37	|---|---|---|---|
+38	| wymagania | role, funkcje, reguły | brakujące i sprzeczne reguły | nowe i zmienione reguły |
+39	| scenariusze | AC dla obecnych reguł | brakujące przypadki brzegowe | AC nowej funkcji i lista regresji |
+40	| technologia | trasy, przepływ, dane | dług, rozjazd spec z kodem | dotknięte pliki, dane, ryzyko |
+41	
+42	W `as-is` reguła odtworzona z kodu dostaje ❓ „do potwierdzenia”, dopóki człowiek jej nie zatwierdzi.
+43	
+44	### Analiza impact (`to-be`, K4)
+45	
+46	| Element | Zmiana | Obszar | Ryzyko | Źródło |
+47	|---|---|---|---|---|
+48	| reguła / AC / trasa / tabela | nowa / zmieniona / usunięta | | 🔴🟡⚪ | `plik:linia` |
+49	
+50	## 4. Pętla kroku
+51	
+52	**Tryb B:**
+53	
+54	1. Agent mówi, co chce zrobić i po co.
+55	2. Człowiek wybiera kierunek lub zakres (`AskUserQuestion`).
+56	3. Agent proponuje treść.
+57	4. Człowiek wybiera: **akceptuj** · **popraw** · **wyjaśnij** · **zatrzymaj**.
+58	5. Po „wyjaśnij” powstaje plik tymczasowy i wraca to samo pytanie. Pętla trwa do akceptacji lub zatrzymania.
+59	
+60	**Tryb A:**
+61	
+62	1. Agent wykonuje etap sam.
+63	2. Pokazuje ponumerowane propozycje (P-01, P-02…).
+64	3. Człowiek akceptuje wszystkie, wybrane lub żadnej.
+65	4. Agent zapisuje zaakceptowane i przechodzi dalej.
+66	
+67	## 5. Pliki robocze
+68	
+69	| Plik | Kiedy powstaje | Zawartość |
+70	|---|---|---|
+71	| `docs/spec/_sledzenie/<obszar>-<perspektywa>.md` | po wyborze obszaru i perspektywy | sekcja na tryb, tabela kroków, decyzje, pytania, log, następny krok |
+72	| `docs/spec/_sledzenie/zmiana-<nazwa>.md` | start `to-be` | jak wyżej |
+73	| `docs/spec/_tymczasowe/<temat>.md` | po „wyjaśnij” | problem, decyzje do podjęcia, wpływ, alternatywy, rekomendacja, diagram |
+74	| `docs/spec/todo.md` | pierwsza sprawa dla innego obszaru | ID, obszar, opis, źródło, status |
+75	
+76	- **Statusy:** ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ❓ czeka na decyzję · ⛔ zablokowane · ⏭️ pominięte
+77	- **Zapis:** po każdym kroku, także po zatrzymaniu.
+78	- **Wznowienie:** jeśli plik istnieje, skill proponuje wznowienie i sprawdza, czy kod się zmienił.
+79	- **Pliki tymczasowe:** po decyzji wniosek trafia do śledzenia, a skill pyta, czy usunąć plik.
+80	- **Obszar bez śledzenia** (np. `konto`): plik powstaje na podstawie istniejących dokumentów.
+81	
+82	## 6. Zasady stałe
+83	
+84	- Fakt (`plik:linia`) albo założenie (❓).
+85	- Jeden obszar na raz. Cudzych dokumentów nie edytujemy: tylko link lub wpis w `todo.md`.
+86	- Bez zmian w kodzie. Uruchomienie aplikacji tylko za zgodą.
+87	- Obowiązują zakazy z `CLAUDE.md`.
+88	
+89	## 7. Struktura skilla
+90	
+91	```
+92	.claude/skills/spec/
+93	├── SKILL.md                 # wybory, pętla, zasady
+94	└── references/
+95	    ├── tryby/               # as-is.md, przeglad.md, to-be.md
+96	    ├── perspektywy/         # wymagania.md, scenariusze.md, technologia.md
+97	    └── szablony/            # sledzenie.md, wyjasnienie.md, zmiana.md, todo.md
+98	```
+99	
+100	- `SKILL.md` wczytuje tylko pliki wybranego trybu i perspektywy.
+101	- Szablony dokumentów obszaru zostają w `docs/spec/_szablony/` (jedna kopia).
+102	
+103	## 8. Sprawdzenie po zbudowaniu
+104	
+105	| Próba | Sprawdzamy |
+106	|---|---|
+107	| `koszyk wymagania as-is B` | bramki, ❓ przy regułach, TODO dla innych obszarów |
+108	| `konto scenariusze przeglad A` | brak zapisu przed akceptacją, wznowienie po przerwaniu |
+109	| `to-be B`: ponowne wysłanie linku aktywacyjnego | impact, brak zmian w dokumentach `as-is` i w kodzie |
+110	
+111	## 9. Przykłady użycia
+112	
+113	Treści w przykładach (propozycje, odpowiedzi) są ilustracyjne.
+114	
+115	| # | Sytuacja | Wywołanie |
+116	|---|---|---|
+117	| 9.1 | Nowy obszar, decyzje na każdym kroku | `/spec koszyk wymagania as-is B` |
+118	| 9.2 | Przegląd gotowej specyfikacji etapami | `/spec konto scenariusze przeglad A` |
+119	| 9.3 | Nowa funkcja z wyjaśnieniem i impactem | `/spec konto wymagania to-be B` |
+120	| 9.4 | Powrót po przerwie, bez argumentów | `/spec` |
+121	| 9.5 | Cykl życia obszaru przez wiele sesji | kilka wywołań |
+122	
+123	### 9.1 `as-is` + wymagania + B
+124	
+125	```mermaid
+126	sequenceDiagram
+127	    autonumber
+128	    actor H as Człowiek
+129	    participant S as /spec
+130	    participant K as Kod
+131	    participant F as docs/spec
+132	
+133	    H->>S: /spec koszyk wymagania as-is B
+134	    S->>F: czyta mapę i todo.md dla koszyka
+135	    S->>H: plan K1-K5 i zakres
+136	    H->>S: akceptuję
+137	    S->>F: tworzy _sledzenie/koszyk-wymagania.md
+138	
+139	    loop każdy krok
+140	        S->>H: co chcę sprawdzić i po co
+141	        H->>S: wybór kierunku
+142	        S->>K: czyta pliki z wybranego zakresu
+143	        S->>H: propozycja, np. BR-01 limit 5 produktów ❓
+144	        alt akceptuję
+145	            S->>F: zapis do koszyk/biznes.md
+146	        else popraw
+147	            H->>S: uwagi
+148	            S->>H: poprawiona propozycja
+149	        else zatrzymaj
+150	            S->>F: zapisuje stan i następny krok
+151	        end
+152	        S->>F: aktualizuje tabelę postępu
+153	    end
+154	
+155	    S->>F: sprawy innych obszarów do todo.md
+156	    S->>H: podsumowanie, lista reguł z ❓ do potwierdzenia
+157	```
+158	
+159	### 9.2 `przeglad` + scenariusze + A
+160	
+161	```mermaid
+162	sequenceDiagram
+163	    autonumber
+164	    actor H as Człowiek
+165	    participant S as /spec
+166	    participant K as Kod
+167	    participant F as docs/spec
+168	
+169	    H->>S: /spec konto scenariusze przeglad A
+170	    S->>F: czyta konto/testy.md i biznes.md
+171	    S->>F: tworzy _sledzenie/konto-scenariusze.md
+172	
+173	    Note over S,K: etap: spec a kod
+174	    S->>K: sprawdza zachowania opisane w AC
+175	    S->>H: P-01 brakuje AC, P-02 błędny komunikat
+176	    H->>S: akceptuję P-01
+177	    S->>F: zapis P-01, P-02 oznaczone ⏭️
+178	
+179	    Note over S,K: etap: luki i błędy
+180	    S->>K: szuka przypadków brzegowych
+181	    S->>H: P-03 nowy błąd, P-04 sprawa koszyka
+182	    H->>S: akceptuję wszystkie
+183	    S->>F: P-03 do bledy.md, P-04 do todo.md
+184	
+185	    S->>H: priorytety i otwarte pytania
+186	```
+187	
+188	### 9.3 `to-be` + B z wyjaśnieniem
+189	
+190	```mermaid
+191	sequenceDiagram
+192	    autonumber
+193	    actor H as Człowiek
+194	    participant S as /spec
+195	    participant K as Kod
+196	    participant F as docs/spec
+197	
+198	    H->>S: /spec konto wymagania to-be B
+199	    S->>H: jaka zmiana i jaki problem rozwiązuje
+200	    H->>S: ponowne wysłanie linku aktywacyjnego
+201	    S->>F: tworzy zmiany/ponowny-link.md i śledzenie
+202	
+203	    S->>H: propozycja zakresu i poza zakresem
+204	    H->>S: akceptuję
+205	
+206	    S->>H: propozycja reguł: czy nowy link unieważnia stary
+207	    H->>S: wyjaśnij
+208	    S->>F: tworzy _tymczasowe/stary-link.md z diagramem i alternatywami
+209	    S->>H: to samo pytanie z linkiem do wyjaśnienia
+210	    H->>S: tak, stary link przestaje działać
+211	    S->>F: zapisuje decyzję
+212	    S->>H: czy usunąć plik tymczasowy
+213	
+214	    S->>K: analiza impact
+215	    S->>H: tabela: reguły, trasy, dane, obszary, ryzyko
+216	    H->>S: akceptuję
+217	    S->>F: impact do pliku zmiany, wpisy do todo.md
+218	    Note over F: dokumenty as-is i kod bez zmian
+219	```
+220	
+221	### 9.4 Wznowienie po przerwie
+222	
+223	```mermaid
+224	flowchart TD
+225	    A["/spec bez argumentów"] --> B["Czyta _sledzenie/"]
+226	    B --> C{"Są otwarte prace?"}
+227	    C -- nie --> N["Pyta o obszar, perspektywę, tryb i A lub B"]
+228	    C -- tak --> D["Pokazuje listę z postępem i następnym krokiem"]
+229	    D --> E{"Wybór"}
+230	    E -- "nowa praca" --> N
+231	    E -- zatrzymaj --> X["Koniec, bez zmian"]
+232	    E -- wznów --> F["Sprawdza, czy kod się zmienił"]
+233	    F --> G{"Zmiany?"}
+234	    G -- tak --> H["Oznacza ustalenia do ponownej weryfikacji"]
+235	    G -- nie --> I["Kontynuuje od następnego kroku"]
+236	    H --> I
+237	    N --> J["Tworzy plik śledzenia"]
+238	    J --> I
+239	```
+240	
+241	### 9.5 Cykl życia obszaru
+242	
+243	```mermaid
+244	flowchart LR
+245	    S1["Sesja 1<br/>as-is wymagania"] --> S2["Sesja 2<br/>as-is scenariusze"]
+246	    S2 --> S3["Sesja 3<br/>as-is technologia"]
+247	    S3 --> S4["Sesja 4<br/>przeglad"]
+248	    S4 --> Q{"Potrzebna zmiana?"}
+249	    Q -- nie --> OK["Obszar ✅"]
+250	    Q -- tak --> S5["Sesja 5<br/>to-be i impact"]
+251	    S5 --> DEV["Wdrożenie<br/>poza skillem"]
+252	    DEV --> M["as-is, krok K0<br/>sprawdzenie w kodzie i scalenie"]
+253	    M --> OK
+254	```
+255
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:54:48Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Replace A/B mode notation with the optional auto flag
+
+```bash
+cd /c/Projects/sages-ai-code-2-open-1226 && PYTHONIOENCODING=utf-8 python - <<'EOF'
+changes = {
+    '.claude/skills/spec/SKILL.md': [
+        ('[to-be] [A|B]"', None),
+    ],
+}
+changes = {
+    '.claude/skills/spec/SKILL.md': [
+        ('[as-is|przeglad|to-be] [A|B]"', '[as-is|przeglad|to-be] [auto?]"'),
+        ('`/spec [obszar] [perspektywa] [tryb] [A|B]`. Kolejność dowolna, polskie znaki opcjonalne.',
+         '`/spec [obszar] [perspektywa] [tryb] [auto?]`. Kolejność dowolna, polskie znaki opcjonalne.'),
+        ('| Interaktywność | `A` etapami · `B` decyzje na każdym kroku | sekcja 3 |',
+         '| `auto` (opcjonalne) | z nim praca etapami, bez niego decyzje na każdym kroku. Nie dopytuj o to | sekcja 3 |'),
+        ('- **Brak argumentów:** przejrzyj', '- **Brak obszaru, perspektywy i trybu** (nic albo samo `auto`): przejrzyj'),
+        ('### B: interaktywnie', '### Interaktywnie (domyślnie, bez `auto`)'),
+        ('### A: etapami', '### Etapami (`auto`)'),
+        ('Pomiń, gdy nie ma czego wybierać.', 'Pomiń, gdy nie ma czego wybierać.'),
+    ],
+    '.claude/skills/spec/references/szablony/sledzenie.md': [
+        ('<tryb, A/B, krok i co konkretnie>', '<tryb, auto lub interaktywnie, krok i co konkretnie>'),
+        ('## <tryb> (<A lub B>)', '## <tryb> (<auto lub interaktywnie>)'),
+    ],
+    '.claude/skills/spec/references/tryby/as-is.md': [
+        ('zapytaj (B) albo zapisz jako propozycję (A).', 'zapytaj, a w `auto` zapisz to jako propozycję.'),
+    ],
+    'docs/plan-skill-spec.md': [
+        ('| Tryb A | Zapis', '| Tryb `auto` | Zapis'),
+        ('`/spec [obszar] [perspektywa] [tryb] [A|B]`. Brakujące wartości skill dopytuje.',
+         '`/spec [obszar] [perspektywa] [tryb] [auto?]`. Brakujące wartości skill dopytuje, poza `auto`.'),
+        ('| Interaktywność | A: etapami · B: decyzje na każdym kroku |',
+         '| `auto` (opcjonalne) | z nim: etapami · bez niego: decyzje na każdym kroku |'),
+        ('**Tryb B:**', '**Interaktywnie (domyślnie):**'),
+        ('**Tryb A:**', '**Etapami (`auto`):**'),
+        ('`koszyk wymagania as-is B`', '`koszyk wymagania as-is`'),
+        ('`konto scenariusze przeglad A`', '`konto scenariusze przeglad auto`'),
+        ('`to-be B`: ponowne', '`to-be`: ponowne'),
+        ('`/spec koszyk wymagania as-is B` |', '`/spec koszyk wymagania as-is` |'),
+        ('`/spec konto scenariusze przeglad A` |', '`/spec konto scenariusze przeglad auto` |'),
+        ('`/spec konto wymagania to-be B` |', '`/spec konto wymagania to-be` |'),
+        ('### 9.1 `as-is` + wymagania + B', '### 9.1 `as-is` + wymagania, interaktywnie'),
+        ('H->>S: /spec koszyk wymagania as-is B', 'H->>S: /spec koszyk wymagania as-is'),
+        ('### 9.2 `przeglad` + scenariusze + A', '### 9.2 `przeglad` + scenariusze + `auto`'),
+        ('H->>S: /spec konto scenariusze przeglad A', 'H->>S: /spec konto scenariusze przeglad auto'),
+        ('### 9.3 `to-be` + B z wyjaśnieniem', '### 9.3 `to-be` interaktywnie, z wyjaśnieniem'),
+        ('H->>S: /spec konto wymagania to-be B', 'H->>S: /spec konto wymagania to-be'),
+        ('Pyta o obszar, perspektywę, tryb i A lub B', 'Pyta o obszar, perspektywę i tryb'),
+    ],
+}
+for path, pairs in changes.items():
+    with open(path, encoding='utf-8', newline='') as f:
+        text = f.read()
+    for old, new in pairs:
+        count = text.count(old)
+        assert count == 1, (path, old, count)
+        text = text.replace(old, new)
+    with open(path, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+    print('updated', path, len(pairs))
+EOF
+```
+
+```text
+updated .claude/skills/spec/SKILL.md 7
+updated .claude/skills/spec/references/szablony/sledzenie.md 2
+updated .claude/skills/spec/references/tryby/as-is.md 1
+updated docs/plan-skill-spec.md 18
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-17 09:54:51Z)**_
+
+Zmieniłem `[A|B]` na `[auto?]` w skillu i w [planie](docs/plan-skill-spec.md), razem z przykładami i diagramami. Podpowiedź wygląda teraz tak:
+
+```
+[konto|katalog|koszyk|checkout] [wymagania|scenariusze|technologia] [as-is|przeglad|to-be] [auto?]
+```
+
+| Wywołanie | Działanie |
+|---|---|
+| `/spec koszyk wymagania as-is` | interaktywnie, decyzje na każdym kroku (dawne B) |
+| `/spec koszyk wymagania as-is auto` | etapami, akceptacja po każdym etapie (dawne A) |
+| `/spec` lub `/spec auto` | pokazuje otwarte prace albo dopytuje o resztę |
+
+**Zmiana zachowania:** wcześniej skill dopytywał o A lub B, a teraz brak `auto` od razu oznacza pracę interaktywną. Również `auto` nie zapisuje nic do dokumentów bez Twojej akceptacji.
