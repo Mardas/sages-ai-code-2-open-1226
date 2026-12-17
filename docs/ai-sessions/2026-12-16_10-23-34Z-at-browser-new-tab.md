@@ -248,7 +248,7 @@ _**Agent (claude-haiku-5-5 2026-12-16 10:24:39Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.mcp.json`
+ `c:\Projects\sages-ai-code-2-open-1226\.mcp.json`
 
 ```text
 1	{

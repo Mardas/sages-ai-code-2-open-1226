@@ -352,7 +352,7 @@ _**Agent (claude-haiku-5-5 2026-12-16 13:05:03Z)**_
 
 <tool-use data-tool-type="search" data-tool-name="Glob"><details>
 <summary>Tool use: **Glob**</summary>
- path `./` pattern `docs/examples/*`
+ path `c:\Projects\sages-ai-code-2-open-1226` pattern `docs/examples/*`
 
 ```text
 No files found
